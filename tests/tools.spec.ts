@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import JSZip from "jszip";
 import { PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
 import { readFileSync, statSync } from "node:fs";
-import { addFiles, download, fixture, openTool, pdfText } from "./helpers";
+import { addFiles, download, fixture, goOfflineOnceZipIsReady, openTool, pdfText } from "./helpers";
 
 const items = (page: Page) => page.locator("li[draggable]");
 const isJpeg = (bytes: Uint8Array) => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
@@ -267,5 +267,32 @@ test.describe("PDF to Word", () => {
     await page.getByRole("button", { name: "Convert to Word" }).click();
     const zip = await JSZip.loadAsync((await download(page, "Download DOCX")).bytes);
     expect(Object.keys(zip.files).filter((file) => /media\/.+/.test(file))).toHaveLength(3);
+  });
+});
+
+test.describe("ZIP downloads survive a lost connection", () => {
+  test("PDF to JPG", async ({ page }) => {
+    await openTool(page, "/tools/pdf/pdf-to-jpg");
+    await goOfflineOnceZipIsReady(page, () => addFiles(page, "ten-pages.pdf"));
+    await page.getByRole("button", { name: "Convert 10 pages" }).click();
+    const zip = await JSZip.loadAsync((await download(page, "Download ZIP")).bytes);
+    expect(Object.keys(zip.files)).toHaveLength(10);
+  });
+
+  test("Split PDF", async ({ page }) => {
+    await openTool(page, "/tools/pdf/merge-split-pdf#split");
+    await goOfflineOnceZipIsReady(page, () => addFiles(page, "ten-pages.pdf"));
+    // The PDF code itself loads when a split starts, before any work: allow that, but nothing for the ZIP.
+    await page.context().setOffline(false);
+    const late: string[] = [];
+    page.on("response", async (response) => {
+      if (response.url().endsWith(".js") && (await response.text()).includes("JSZip")) late.push(response.url());
+    });
+    await page.getByText("Separate ranges", { exact: true }).click();
+    await page.getByRole("textbox", { name: "Ranges" }).fill("1-3, 4-10");
+    await page.getByRole("button", { name: "Create 2 PDFs" }).click();
+    const zip = await JSZip.loadAsync((await download(page, "Download ZIP")).bytes);
+    expect(Object.keys(zip.files)).toHaveLength(2);
+    expect(late).toEqual([]);
   });
 });

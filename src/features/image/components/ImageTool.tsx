@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Download, RotateCcw, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { DownloadResult } from "@/components/tools/DownloadResult";
 import { FileDropzone } from "@/components/tools/FileDropzone";
 import { ProcessingStatus } from "@/components/tools/ProcessingStatus";
@@ -16,6 +16,7 @@ import { formatSize } from "@/lib/format-size";
 import { useImageFiles, type ImageItem } from "@/lib/use-image-files";
 import { useObjectUrl } from "@/lib/use-object-url";
 import { useTask } from "@/lib/use-task";
+import { preloadZip } from "@/lib/zip";
 import { runBatch, type BatchResult } from "../batch";
 import type { ImageJob, ImageResult } from "../types";
 
@@ -42,6 +43,11 @@ export function ImageTool({ job, verb, zipName, settings, ready, describe, title
   const { state, run, reset } = useTask<BatchResult>();
   const working = state.status === "working";
   const usable = items.filter((item) => !item.error);
+  const needsZip = usable.length > 1;
+
+  useEffect(() => {
+    if (needsZip) preloadZip();
+  }, [needsZip]);
 
   const startOver = () => {
     clear();

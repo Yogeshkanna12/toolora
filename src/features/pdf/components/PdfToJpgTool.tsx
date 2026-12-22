@@ -1,7 +1,7 @@
 "use client";
 
 import { Download } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DownloadResult } from "@/components/tools/DownloadResult";
 import { FileDropzone } from "@/components/tools/FileDropzone";
 import { FilePreview } from "@/components/tools/FilePreview";
@@ -14,7 +14,7 @@ import { formatSize } from "@/lib/format-size";
 import { useObjectUrl } from "@/lib/use-object-url";
 import { useTask } from "@/lib/use-task";
 import { JPG_QUALITY, pdfToJpg, type JpgQuality, type PageImage } from "../converters/pdf-to-jpg";
-import { zipFiles, type OutputFile } from "@/lib/zip";
+import { loadZip, preloadZip, zipFiles, type OutputFile } from "@/lib/zip";
 import { allPages, PageRangeInput, PageSelector } from "./PageSelector";
 import { usePdfDocument } from "./use-pdf-document";
 
@@ -33,6 +33,10 @@ export function PdfToJpgTool() {
   const selected = picked ?? allPages(document?.numPages ?? 0);
   const working = state.status === "working";
 
+  useEffect(() => {
+    if (document && document.numPages > 1) preloadZip();
+  }, [document]);
+
   const startOver = () => {
     reset();
     setFile(null);
@@ -43,6 +47,7 @@ export function PdfToJpgTool() {
     run(async (context) => {
       const name = baseName(file!.name);
       const pages = [...selected].sort((a, b) => a - b);
+      if (pages.length > 1) await loadZip();
       const images = await pdfToJpg(document!, pages, quality, name, context);
       if (images.length === 1) return { images, download: images[0] };
       context.report("Packing the ZIP");

@@ -1,6 +1,6 @@
 import { throwIfAborted, ToolError, toUserMessage, yieldToBrowser } from "@/lib/errors";
 import type { TaskContext } from "@/lib/use-task";
-import { uniqueNames, zipFiles, type OutputFile } from "@/lib/zip";
+import { loadZip, uniqueNames, zipFiles, type OutputFile } from "@/lib/zip";
 import type { ImageJob, ImageResult } from "./types";
 
 export interface BatchResult {
@@ -11,6 +11,7 @@ export interface BatchResult {
 
 /** Runs one job over every image. A single bad file is reported, not allowed to stop the rest. */
 export async function runBatch(files: File[], job: ImageJob, zipName: string, { report, signal }: TaskContext): Promise<BatchResult> {
+  if (files.length > 1) await loadZip();
   const done: ImageResult[] = [];
   const failed: BatchResult["failed"] = [];
   for (const [index, file] of files.entries()) {

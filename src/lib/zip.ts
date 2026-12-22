@@ -3,9 +3,20 @@ export interface OutputFile {
   blob: Blob;
 }
 
+/**
+ * The ZIP code is downloaded only by people who need it. Await this before a long job, so a lost
+ * connection is reported straight away and never costs someone their finished files.
+ */
+export const loadZip = () => import("jszip").then((module) => module.default);
+
+/** Fetches the ZIP code early, while files are being chosen. A failure is reported once a job needs it. */
+export function preloadZip(): void {
+  loadZip().catch(() => {});
+}
+
 /** Bundles files without recompressing them: image and PDF data is already packed. */
 export async function zipFiles(files: OutputFile[]): Promise<Blob> {
-  const { default: JSZip } = await import("jszip");
+  const JSZip = await loadZip();
   const zip = new JSZip();
   for (const file of files) zip.file(file.name, file.blob);
   return zip.generateAsync({ type: "blob", compression: "STORE" });

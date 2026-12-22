@@ -4,7 +4,7 @@ import { readFileSync, statSync } from "node:fs";
 import { planResize } from "../src/features/image/resize";
 import { readImageInfo } from "../src/lib/image-info";
 import { uniqueNames } from "../src/lib/zip";
-import { addFiles, download, fixture, openTool } from "./helpers";
+import { addFiles, download, fixture, goOfflineOnceZipIsReady, openTool } from "./helpers";
 
 const open = (page: Page, tool: string) => openTool(page, `/tools/image/${tool}`);
 const size = (name: string) => statSync(fixture(name)).size;
@@ -210,6 +210,26 @@ test("unsuitable images are explained, and never stop the good ones", async ({ p
   await expect(page.getByText("too large to open safely")).toBeVisible();
   await expect(page.getByText("This image is damaged.")).toBeVisible();
   await expect(page.getByText("4 images will be skipped.")).toBeVisible();
+  await page.getByRole("button", { name: "Compress image" }).click();
+  await download(page, "Download image");
+});
+
+test("a batch still finishes and downloads if the connection drops", async ({ page }) => {
+  await open(page, "compress-image");
+  await goOfflineOnceZipIsReady(page, () => addFiles(page, "geotagged.jpg", "photo.png"));
+  await page.getByRole("button", { name: "Compress 2 images" }).click();
+  const zip = await JSZip.loadAsync((await download(page, "Download ZIP")).bytes);
+  expect(Object.keys(zip.files)).toHaveLength(2);
+});
+
+test("without the ZIP code a batch stops before any work, and one image still works", async ({ page }) => {
+  await open(page, "compress-image");
+  await page.waitForLoadState("networkidle");
+  await page.context().setOffline(true);
+  await addFiles(page, "geotagged.jpg", "photo.png");
+  await page.getByRole("button", { name: "Compress 2 images" }).click();
+  await expect(page.getByText("Check your connection")).toBeVisible();
+  await page.getByRole("button", { name: "Remove photo.png" }).click();
   await page.getByRole("button", { name: "Compress image" }).click();
   await download(page, "Download image");
 });

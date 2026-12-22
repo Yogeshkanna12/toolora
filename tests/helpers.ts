@@ -32,6 +32,15 @@ export async function download(page: Page, label: string | RegExp) {
   return { name: file.suggestedFilename(), bytes: await readFile(await file.path()) };
 }
 
+/** Runs `choose`, waits until the ZIP code it triggers has arrived, then cuts the network. */
+export async function goOfflineOnceZipIsReady(page: Page, choose: () => Promise<unknown>) {
+  const arrived = page.waitForResponse(async (response) => response.url().endsWith(".js") && (await response.text()).includes("JSZip"));
+  await choose();
+  await arrived;
+  await page.waitForTimeout(500);
+  await page.context().setOffline(true);
+}
+
 export async function pdfText(bytes: Uint8Array): Promise<string[]> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const document = await pdfjs.getDocument({ data: new Uint8Array(bytes), verbosity: 0 }).promise;

@@ -1,7 +1,7 @@
 "use client";
 
 import { Download } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { DownloadResult } from "@/components/tools/DownloadResult";
 import { FileDropzone } from "@/components/tools/FileDropzone";
 import { FilePreview } from "@/components/tools/FilePreview";
@@ -15,7 +15,7 @@ import { formatSize } from "@/lib/format-size";
 import { useTask } from "@/lib/use-task";
 import { splitPdf } from "../splitter/split";
 import { parsePageRanges } from "../utils/page-ranges";
-import { zipFiles, type OutputFile } from "@/lib/zip";
+import { loadZip, preloadZip, zipFiles, type OutputFile } from "@/lib/zip";
 import { PageRangeInput, PageSelector } from "./PageSelector";
 import { PdfPreview } from "./PdfPreview";
 import { usePdfDocument } from "./use-pdf-document";
@@ -37,6 +37,10 @@ export function SplitPanel() {
   const { state, run, reset } = useTask<Result>();
   const working = state.status === "working";
 
+  useEffect(() => {
+    if (document && document.numPages > 1) preloadZip();
+  }, [document]);
+
   const parsed = document && ranges.trim() ? parsePageRanges(ranges, document.numPages) : null;
   const rangeError = parsed && !parsed.ok ? parsed.message : null;
   const pages = [...selected].sort((a, b) => a - b);
@@ -53,6 +57,7 @@ export function SplitPanel() {
   const split = () =>
     run(async (context) => {
       const name = baseName(file!.name);
+      if (groups.length > 1) await loadZip();
       const files = await splitPdf(file!, groups, name, context);
       if (files.length === 1) return { files, download: files[0] };
       context.report("Packing the ZIP");
