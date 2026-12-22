@@ -6,6 +6,11 @@ import { parseFontName } from "../src/features/pdf/pdf-to-word/read";
 import { formatPageRanges, parsePageRanges } from "../src/features/pdf/utils/page-ranges";
 import { matchFamily } from "../src/features/pdf/word-to-pdf/fonts";
 import { paginate } from "../src/features/pdf/word-to-pdf/paginate";
+import { toCaptions, toSrt, toVtt } from "../src/features/video/captions";
+import { toSentences } from "../src/features/video/meaning";
+import { findSilences, keepOutside } from "../src/features/video/silence";
+import { clock, parseClock } from "../src/features/video/time";
+import { cutRepetition, snapToVoice } from "../src/lib/ai/whisper";
 import { formatSize } from "../src/lib/format-size";
 import { searchTools } from "../src/lib/search";
 
@@ -18,6 +23,13 @@ test("search understands names, tasks and categories", () => {
   expect(first("resize photo")).toBe("Image Resizer");
   expect(first("webp to jpg")).toBe("Image Converter");
   expect(first("jpeg to png")).toBe("Image Converter");
+  expect(first("remove bg")).toBe("Background Remover");
+  expect(first("erase person from photo")).toBe("Object Remover");
+  expect(first("enlarge image")).toBe("Image Upscaler");
+  expect(first("fix old photo")).toBe("Photo Restoration");
+  expect(first("captions for video")).toBe("Subtitle Generator");
+  expect(first("summarize a lecture")).toBe("Video Summarizer");
+  expect(first("cut pauses")).toBe("Silence Remover");
   expect(first("Calculate attendance")).toBe("Attendance Calculator");
   expect(first("Convert Word document")).toBe("Word to PDF");
   expect(first("combine pdf files")).toBe("Merge & Split PDF");
@@ -78,4 +90,46 @@ test("fonts map to stand-ins", () => {
 
 test("sizes read naturally", () => {
   expect([500, 1536, 5 * 1024 * 1024, 150 * 1024 * 1024].map(formatSize)).toEqual(["500 B", "1.5 KB", "5.0 MB", "150 MB"]);
+});
+
+test("captions are short, wrapped and written as valid SRT and VTT", () => {
+  const text = "This is a long sentence that nobody could read on a single line, so it has to be divided into several captions that follow each other.";
+  const captions = toCaptions([{ start: 10, end: 20, text }]);
+  expect(captions.map((caption) => caption.text).join(" ")).toBe(text);
+  expect(captions[0].start).toBe(10);
+  expect(captions.at(-1)!.end).toBe(20);
+  for (const caption of captions) expect(caption.text.length).toBeLessThan(90);
+  expect(toSrt([{ start: 3661.5, end: 3663, text: "Hi" }])).toBe("1\n01:01:01,500 --> 01:01:03,000\nHi\n");
+  expect(toVtt([{ start: 0, end: 1, text: "a <b> & c" }])).toBe("WEBVTT\n\n00:00:00.000 --> 00:00:01.000\na &lt;b&gt; &amp; c\n");
+});
+
+test("typed times are read in every usual form", () => {
+  expect([parseClock("83.4"), parseClock("1:23,4"), parseClock("1:02:03"), parseClock("1:75"), parseClock("soon")]).toEqual([83.4, 83.4, 3723, null, null]);
+  expect([clock(59.99), clock(3723)]).toEqual(["0:59", "1:02:03"]);
+});
+
+test("sentences are joined across captions and split inside them", () => {
+  const sentences = toSentences([{ start: 0, end: 2, text: "It costs 3.5 euros" }, { start: 2, end: 4, text: "today. Dr. A. Smith agrees." }, { start: 9, end: 10, text: "no full stop" }, { start: 14, end: 15, text: "a new thought" }]);
+  expect(sentences.map(({ text }) => text)[0]).toBe("It costs 3.5 euros today.");
+  expect(sentences.at(-2)!.text).toBe("no full stop");
+  expect(sentences.at(-1)!.start).toBe(14);
+});
+
+test("silences keep a margin, and what is left adds up", () => {
+  const active = Array.from({ length: 100 }, (_, i) => i < 20 || (i >= 60 && i < 90)); // Tenths of a second
+  const silences = findSilences(active, 0.1, 10, 0.8, 0.2);
+  expect(silences.map(({ start, end }) => [+start.toFixed(1), +end.toFixed(1)])).toEqual([[2.2, 5.8], [9.2, 10]]);
+  expect(keepOutside(silences, 10).map(({ start, end }) => [+start.toFixed(1), +end.toFixed(1)])).toEqual([[0, 2.2], [5.8, 9.2]]);
+});
+
+test("speech times snap to nearby pauses", () => {
+  const voice = Array.from({ length: 200 }, (_, i) => (i > 90 && i < 130 ? 0 : 1)); // A pause from 2.9 to 4.2 seconds
+  const [first, second] = snapToVoice([{ start: 0, end: 3.4, text: "a" }, { start: 4, end: 6, text: "b" }], voice);
+  expect(first.end).toBeCloseTo(3.01, 1);
+  expect(second.start).toBeCloseTo(4.11, 1);
+});
+
+test("speech that repeats itself is cut", () => {
+  expect(cutRepetition([1, 2, 3, 4, 5])).toBeNull();
+  expect(cutRepetition([9, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4])).toBe(5);
 });

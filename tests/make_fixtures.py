@@ -110,3 +110,13 @@ frames[0].save('animated.webp',save_all=True,append_images=frames[1:],duration=2
 Image.new('1',(30000,30000)).save('huge.png')
 open('iphone.heic','wb').write(b'\0\0\0\x18ftypheic'+b'\0'*40)
 Image.new('L',(300,200),90).save('grey.png')
+# ---- AI tools. talk.webm, phone-video.mp4 and mute.mp4 are not rebuilt here: drawn scenes with a synthetic voice, made with Piper and ffmpeg.
+import numpy as np
+from PIL import ImageFilter
+np.random.seed(5); W,H=640,480; y=np.linspace(0,1,H)[:,None]
+sky=np.stack([120+90*y,165+50*y,215+10*y],-1).repeat(W,1); ground=np.stack([90+30*y,130+20*y,70+10*y],-1).repeat(W,1)
+scene=np.where(np.arange(H)[:,None,None]>300,ground,sky); scene+=np.random.normal(0,2,scene.shape)
+yy,xx=np.mgrid[:H,:W]; inside=np.hypot(xx-330,yy-260)<120; shade=np.clip(1.15-0.75*np.hypot(xx-290,yy-215)/150,0.25,1.1)[...,None]
+ball=Image.fromarray(np.clip(np.array([215,50,40])*shade,0,255).astype('u1')); im=Image.fromarray(np.clip(scene,0,255).astype('u1'))
+im.paste(ball,(0,0),Image.fromarray((inside*255).astype('u1')).filter(ImageFilter.GaussianBlur(0.8))); im.save('ball.jpg',quality=93)
+open('broken.mp4','wb').write(open('mute.mp4','rb').read()[:40]+os.urandom(3000)); open('fake.mp4','wb').write(b'this is not a video at all, just text')

@@ -5,7 +5,7 @@ The name is set once, in `src/config/site.ts`.
 
 ## Run it
 
-Node 20.9 or newer.
+Node 22.13 or newer. The download is about 230 MB, because the AI models are part of the repository.
 
 ```bash
 npm install
@@ -39,11 +39,15 @@ src/components/  Shared interface: layout, hero and intro, tool building blocks
 src/lib/         File validation, downloads, search, task state
 src/features/pdf/    One folder per converter, plus the tool interfaces
 src/features/image/  Compress, resize and convert, on one shared workspace
+src/features/photo/  AI photo tools
+src/features/video/  AI video tools
+src/lib/ai/          Runs the models in a background worker
+public/models/       The models, with their licences in LICENSES.md
 tests/           Browser and unit tests, sample files
 ```
 
 There is no server or database. Pages are static and the document code
-(pdf-lib, PDF.js, docx) is only downloaded when someone uses a tool. Three.js is
+(pdf-lib, PDF.js, docx) and the AI models are only downloaded when someone uses a tool. Three.js is
 only downloaded for the homepage introduction.
 
 ## Privacy, and what not to loosen
@@ -52,6 +56,31 @@ only downloaded for the homepage introduction.
 `connect-src 'self' blob: data:`. It is what stops a document from being sent
 elsewhere, even by a compromised dependency. Adding analytics or an API there
 changes the promise made on the site, so update the wording too.
+
+## The AI tools
+
+Open-source models run in the visitor's browser with ONNX Runtime Web. There is
+no API, key or usage fee, and no photo or video is sent anywhere.
+
+| Tool | Models | First download |
+| --- | --- | --- |
+| Background Remover | IS-Net | 47 MB |
+| Enhancer, Upscaler | Real-ESRGAN | 5 MB each |
+| Object Remover | MI-GAN | 9 MB |
+| Restoration | MI-GAN, Real-ESRGAN | 14 MB |
+| Subtitles | Whisper base, Silero VAD | 78 MB |
+| Summarizer, Highlights | the above, MiniLM | 101 MB |
+| Assistant | the above, DistilBERT | 168 MB |
+| Silence Remover | Silero VAD | 1 MB |
+
+The runtime itself adds about 13 MB. Everything is kept in the browser's cache
+after the first use, and checked against the hashes in `public/models/manifest.json`.
+
+- Threads need `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy`,
+  set in `next.config.ts`. Without them the tools still work, but slower.
+- Models are split into 20 MB parts because some hosts refuse larger files. Check
+  your host's limits on total size and bandwidth before launch.
+- `scripts/models/build.py` shows how each file was made from the original.
 
 ## Add a tool
 
@@ -71,6 +100,13 @@ Remove the matching `planned` entry in `src/config/categories.ts`.
 - **Compress PDF** re-encodes ordinary RGB and grey images only. CMYK, JPEG 2000 and masks are left alone.
 - **Image tools** do not open HEIC or animated images. Safari cannot write WebP, so the tools say so there.
 - **PNG compression** uses our own palette reducer and PNG writer (`quantize.ts`, `indexed-png.ts`), because canvas only writes full-colour PNGs.
+- **Background Remover** can leave part of a second object half visible, and struggles when the subject fills the frame.
+- **Enhancer, Restoration and Upscaler** draw likely detail. They cannot recover what was never captured. Restoration has no model for faces, on purpose, so that nobody's face is replaced.
+- **Object Remover** imagines what was hidden. Large objects on busy backgrounds leave visible traces.
+- **Speech tools** use the "base" size of Whisper. Names, numbers, strong accents and loud music cause mistakes. Languages other than English are less accurate.
+- **Summarizer and Assistant** quote what was said instead of writing new text. They do not see the picture. Questions must be in English.
+- **Highlights** are ranked by speech, loudness and movement. The tool does not know what is funny or important to you.
+- **Video export** writes MP4 where the browser can encode H.264 and AAC, otherwise WebM. Videos can be up to 1 GB and 60 minutes.
 - Password-protected PDFs and old `.doc` files are not supported.
 - Very large files are limited by the memory of the visitor's device.
 
