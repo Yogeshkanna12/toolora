@@ -11,6 +11,9 @@ export const LIMITS = {
   maxImageBatch: 50,
   /** Refuse to decode beyond this: a tiny file can claim enormous dimensions. */
   imagePixels: 120_000_000,
+  videoBytes: 1024 * MB,
+  /** Speech is held in memory while it is processed. */
+  videoSeconds: 60 * 60,
   maxMergeFiles: 50,
   /** Canvas area that current mobile browsers can still allocate. */
   canvasPixels: 16_000_000,

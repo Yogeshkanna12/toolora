@@ -1,5 +1,5 @@
-// Copies the PDF.js worker and its data files into /public so they are served
-// from our own origin. Runs before `dev` and `build`; output is git-ignored.
+// Copies the PDF.js worker, its data files and the AI runtime into /public so
+// they are served from our own origin. Runs before `dev` and `build`; output is git-ignored.
 import { cp, mkdir, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,4 +16,11 @@ await cp(
 );
 for (const directory of ["cmaps", "standard_fonts", "wasm", "iccs"]) {
   await cp(join(source, directory), join(target, directory), { recursive: true });
+}
+
+const ort = join(root, "public/ort");
+await rm(ort, { recursive: true, force: true });
+await mkdir(ort, { recursive: true });
+for (const file of ["ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"]) {
+  await cp(join(root, "node_modules/onnxruntime-web/dist", file), join(ort, file));
 }

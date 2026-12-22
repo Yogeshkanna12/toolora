@@ -18,12 +18,13 @@ export function releaseCanvas(canvas: HTMLCanvasElement): void {
 /**
  * Creates a canvas and proves that it works. Past their size limit, browsers
  * hand out a canvas that silently stays blank instead of reporting an error.
+ * Set `willReadFrequently` when pixels are read back many times.
  */
-export function createCanvas(width: number, height: number) {
+export function createCanvas(width: number, height: number, willReadFrequently = false) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  const context = canvas.getContext("2d");
+  const context = canvas.getContext("2d", { willReadFrequently });
   if (context) {
     context.fillRect(width - 1, height - 1, 1, 1);
     if (context.getImageData(width - 1, height - 1, 1, 1).data[3] === 255) {

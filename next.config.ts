@@ -9,12 +9,13 @@ const isDev = process.env.NODE_ENV === "development";
 const contentSecurityPolicy = [
   "default-src 'self'",
   // Next.js inlines its bootstrap scripts into static HTML, hence 'unsafe-inline'.
-  // 'wasm-unsafe-eval' lets PDF.js run its image decoders.
+  // 'wasm-unsafe-eval' lets PDF.js run its image decoders, and the AI tools their models.
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self' blob: data:",
-  "media-src 'self'",
+  // blob: lets the video tools play the visitor's own file.
+  "media-src 'self' blob:",
   `connect-src 'self' blob: data:${isDev ? " ws:" : ""}`,
   "worker-src 'self' blob:",
   "frame-src 'self'",
@@ -44,12 +45,20 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "Content-Security-Policy", value: contentSecurityPolicy },
           { key: "X-Content-Type-Options", value: "nosniff" },
+          // Together these allow WebAssembly threads, which make the AI tools several times faster.
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
           },
         ],
+      },
+      {
+        // Their names contain a fingerprint of their contents.
+        source: "/models/:file(.*\\.bin)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       {
         source: "/fonts/:path*",

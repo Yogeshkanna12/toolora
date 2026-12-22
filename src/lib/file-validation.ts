@@ -2,7 +2,7 @@ import { LIMITS } from "./constants";
 import { formatSize } from "./format-size";
 import { sniffImage } from "./image-info";
 
-export type FileKind = "pdf" | "jpg" | "image" | "docx";
+export type FileKind = "pdf" | "jpg" | "image" | "docx" | "video";
 
 interface KindRule {
   label: string;
@@ -25,6 +25,12 @@ export const FILE_KINDS: Record<FileKind, KindRule> = {
     extensions: [".docx"],
     mimeTypes: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
     maxBytes: LIMITS.docxBytes,
+  },
+  video: {
+    label: "video",
+    extensions: [".mp4", ".mov", ".m4v", ".webm", ".mkv"],
+    mimeTypes: ["video/mp4", "video/quicktime", "video/x-m4v", "video/webm", "video/x-matroska", "video/matroska"],
+    maxBytes: LIMITS.videoBytes,
   },
 };
 
@@ -73,6 +79,9 @@ export async function validateFile(file: File, kind: FileKind): Promise<string |
   }
   if (kind === "image" && !sniffImage(head)) {
     return "This file has an image name, but its contents are not a JPG, PNG or WebP image. It may be damaged.";
+  }
+  if (kind === "video" && !(latin1(head.subarray(4, 8)) === "ftyp" || /^(moov|mdat|wide|free)$/.test(latin1(head.subarray(4, 8))) || (head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3))) {
+    return "This file has a video name, but its contents are not an MP4, MOV, WebM or MKV video. It may be damaged.";
   }
   if (kind === "docx") return validateDocx(file, head);
   return null;
