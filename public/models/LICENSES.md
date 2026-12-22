@@ -8,6 +8,8 @@ networks combine the authors' "general" and "denoise" weights as the authors des
 | Files | Model | Used for | Licence | Source |
 | --- | --- | --- | --- | --- |
 | `cutout-*` | IS-Net general use (DIS), Xuebin Qin et al. | Background Remover | Apache-2.0 | github.com/xuebinqin/DIS, ONNX from github.com/danielgatis/rembg releases |
+| `body-*` | U-2-Net human segmentation, Xuebin Qin et al. | Background Remover, photos of people | Apache-2.0 | github.com/xuebinqin/U-2-Net, ONNX from github.com/danielgatis/rembg releases |
+| `people-*` | YOLOX-nano, Megvii | Background Remover, telling whether there is a person | Apache-2.0 | github.com/Megvii-BaseDetection/YOLOX releases |
 | `clean-*`, `upscale-*` | Real-ESRGAN `realesr-general-x4v3`, Xintao Wang et al. | Enhancer, Restoration, Upscaler | BSD-3-Clause | github.com/xinntao/Real-ESRGAN releases |
 | `eraser-*` | MI-GAN 512, Picsart AI Research | Object Remover, Restoration | MIT | github.com/Picsart-AI-Research/MI-GAN |
 | `speech-*` | Whisper base, OpenAI | Speech to text and translation | MIT | github.com/openai/whisper, ONNX from github.com/k2-fsa/sherpa-onnx releases |

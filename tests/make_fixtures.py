@@ -120,3 +120,4 @@ yy,xx=np.mgrid[:H,:W]; inside=np.hypot(xx-330,yy-260)<120; shade=np.clip(1.15-0.
 ball=Image.fromarray(np.clip(np.array([215,50,40])*shade,0,255).astype('u1')); im=Image.fromarray(np.clip(scene,0,255).astype('u1'))
 im.paste(ball,(0,0),Image.fromarray((inside*255).astype('u1')).filter(ImageFilter.GaussianBlur(0.8))); im.save('ball.jpg',quality=93)
 open('broken.mp4','wb').write(open('mute.mp4','rb').read()[:40]+os.urandom(3000)); open('fake.mp4','wb').write(b'this is not a video at all, just text')
+# astronaut.jpg: Eileen Collins, photographed by NASA. Public domain. From scikit-image's sample data.

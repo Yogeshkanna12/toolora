@@ -8,6 +8,22 @@
       "cutout-ad2ddbd6-2.bin"
     ]
   },
+  "body": {
+    "bytes": 44269216,
+    "sha256": "82b87bdff382d0c5dfa848bd376c972ffe6b1d0e0896e638650f116cd2eb8106",
+    "parts": [
+      "body-82b87bdf-0.bin",
+      "body-82b87bdf-1.bin",
+      "body-82b87bdf-2.bin"
+    ]
+  },
+  "people": {
+    "bytes": 1115379,
+    "sha256": "f3ff3c38b83c792bd1f2182c86c483e8acb73aaee10724570a51cc6753fcf5a1",
+    "parts": [
+      "people-f3ff3c38-0.bin"
+    ]
+  },
   "clean": {
     "bytes": 4866953,
     "sha256": "de7b7a237016e11347833d4389d302bb82c5db46486a9ce8dcbd3cb90fd16969",

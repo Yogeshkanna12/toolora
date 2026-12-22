@@ -67,35 +67,126 @@ async function damaged(page: Page, kind: "noise" | "scratch" | "dark" | "small")
 
 const upload = (page: Page, name: string, buffer: Buffer) => page.locator('input[type="file"]').setInputFiles({ name, mimeType: "image/png", buffer });
 
+/** The part of the page that shows and corrects the cut-out. */
+const opacity = (page: Page, label: RegExp, x: number, y: number) =>
+  page.getByLabel(label).evaluate((view: HTMLCanvasElement, [px, py]) => view.getContext("2d")!.getImageData(px, py, 1, 1).data[3], [x, y]);
+
 test("background remover keeps the subject and clears the rest", async ({ page }) => {
   const { check } = await openTool(page, "/tools/ai-photo/remove-background");
+  const models: string[] = [];
+  page.on("request", (request) => request.url().includes("/models/") && models.push(request.url()));
   await addFiles(page, "ball.jpg");
   await page.getByRole("button", { name: "Remove background" }).click();
   await expect(page.getByRole("heading", { name: "Background removed" })).toBeVisible(SLOW);
+  // Both pictures are shown next to each other.
+  // Read at the same moment, because the page may still be scrolling to the result.
+  const [before, after] = await page.locator("figure canvas").evaluateAll((views) => views.map((view) => view.getBoundingClientRect().toJSON() as DOMRect));
+  expect(after.x).toBeGreaterThan(before.x + before.width - 1);
+  expect(after.y).toBeCloseTo(before.y, 0);
+
   const { name, bytes } = await download(page, "Download PNG");
   expect(name).toBe("ball-no-background.png");
   const result = await pixels(page, bytes);
   expect([result.width, result.height]).toEqual([640, 480]);
-  expect(result.at(330, 260)[3]).toBeGreaterThan(240); // The ball
-  expect(result.at(330, 260)[0]).toBeGreaterThan(result.at(330, 260)[2] + 40); // is still red
-  for (const [x, y] of [[20, 20], [620, 20], [20, 460], [620, 460], [150, 250]]) expect(result.at(x, y)[3], `${x},${y}`).toBeLessThan(15);
+  for (const [x, y] of [[20, 20], [620, 20], [20, 460], [620, 460], [150, 250]]) expect(result.at(x, y)[3], `${x},${y}`).toBe(0);
+  // Inside the subject nothing is changed.
+  const { readFile } = await import("node:fs/promises");
+  const { fixture } = await import("./helpers");
+  const original = await pixels(page, await readFile(fixture("ball.jpg")));
+  for (const [x, y] of [[330, 260], [280, 200], [380, 320]]) expect(result.at(x, y)).toEqual(original.at(x, y));
+  // There is no person here, so the model for people is not downloaded.
+  expect(models.some((url) => url.includes("/people-"))).toBe(true);
+  expect(models.some((url) => url.includes("/body-"))).toBe(false);
 
   // The comparison works from the keyboard.
+  await page.getByText("Slider", { exact: true }).click();
   const slider = page.getByRole("slider", { name: "Compare before and after" });
   await slider.focus();
   await page.keyboard.press("End");
   await expect(slider).toHaveValue("100");
-
   check();
 
-  // The model is kept, so a second run needs no network.
+  // The models are kept, so a second photo needs no network.
   await page.context().setOffline(true);
-  await page.getByRole("button", { name: /adjust|change|settings/i }).first().click();
+  await page.getByRole("button", { name: "Start over" }).click();
+  await addFiles(page, "ball.jpg");
   await page.getByText("White", { exact: true }).click();
   await page.getByRole("button", { name: "Remove background" }).click();
   await expect(page.getByRole("heading", { name: "Background removed" })).toBeVisible(SLOW);
   const white = await pixels(page, (await download(page, "Download PNG")).bytes);
   expect(white.at(20, 20)).toEqual([255, 255, 255, 255]);
+});
+
+test("background remover keeps a whole person, and leaves out what stands behind", async ({ page }) => {
+  const { check } = await openTool(page, "/tools/ai-photo/remove-background");
+  await addFiles(page, "astronaut.jpg");
+  await page.getByRole("button", { name: "Remove background" }).click();
+  await expect(page.getByRole("heading", { name: "Background removed" })).toBeVisible(SLOW);
+  const result = await pixels(page, (await download(page, "Download PNG")).bytes);
+  expect([result.width, result.height]).toEqual([512, 512]);
+  for (const [x, y, part] of [[225, 110, "face"], [225, 30, "hair"], [200, 300, "suit"], [90, 420, "sleeve"], [330, 420, "arm"]] as const) expect(result.at(x, y)[3], part).toBeGreaterThan(250);
+  for (const [x, y, part] of [[40, 60, "flag"], [430, 60, "shuttle"], [15, 200, "wall"]] as const) expect(result.at(x, y)[3], part).toBeLessThan(5);
+  check();
+});
+
+test("cut-outs can be corrected with brushes, refined and undone", async ({ page }) => {
+  const { check } = await openTool(page, "/tools/ai-photo/remove-background");
+  await addFiles(page, "ball.jpg");
+  await page.getByRole("button", { name: "Remove background" }).click();
+  await expect(page.getByRole("heading", { name: "Background removed" })).toBeVisible(SLOW);
+  await page.getByText("Touch up", { exact: true }).click();
+  const surface = page.getByRole("application");
+  const paint = async (x: number, y: number) => {
+    await surface.scrollIntoViewIfNeeded();
+    const box = (await surface.boundingBox())!;
+    await page.mouse.move(box.x + ((x - 15) / 640) * box.width, box.y + (y / 480) * box.height);
+    await page.mouse.down();
+    await page.mouse.move(box.x + ((x + 15) / 640) * box.width, box.y + (y / 480) * box.height, { steps: 5 });
+    await page.mouse.up();
+  };
+  const seen = (x: number, y: number) => opacity(page, /^Correct the cut-out/, x, y);
+  await expect.poll(() => seen(330, 260)).toBe(255);
+  expect(await seen(100, 100)).toBe(0);
+
+  await paint(100, 100); // Restore is chosen to begin with.
+  await expect.poll(() => seen(100, 100)).toBe(255);
+  await page.getByRole("button", { name: "Remove background brush" }).click();
+  await paint(330, 260);
+  await expect.poll(() => seen(330, 260)).toBe(0);
+
+  const corrected = await pixels(page, (await download(page, "Download PNG")).bytes);
+  expect(corrected.at(100, 100)[3]).toBe(255);
+  expect(corrected.at(330, 260)[3]).toBe(0);
+
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(() => seen(330, 260)).toBe(255);
+  expect(await seen(100, 100)).toBe(255);
+  await page.getByRole("button", { name: "Clear corrections" }).click();
+  await expect.poll(() => seen(100, 100)).toBe(0);
+
+  // From the keyboard, in the middle of the picture.
+  await surface.focus();
+  await page.mouse.move(0, 0);
+  await page.keyboard.press("Space");
+  await expect.poll(() => seen(320, 240)).toBe(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+
+  // Feathering widens the outline, and edge refinement narrows it.
+  const soft = async () => {
+    const image = await pixels(page, (await download(page, "Download PNG")).bytes);
+    let count = 0;
+    for (let i = 3; i < image.data.length; i += 4) if (image.data[i] > 5 && image.data[i] < 250) count++;
+    return count;
+  };
+  const normal = await soft();
+  await page.getByLabel("Feathering").fill("16");
+  expect(await soft()).toBeGreaterThan(normal * 2.5);
+  await page.getByLabel("Feathering").fill("0");
+  await page.getByLabel("Edge refinement").fill("0");
+  const plain = await soft();
+  await page.getByLabel("Edge refinement").fill("100");
+  expect(await soft()).toBeLessThan(plain);
+  check();
 });
 
 test("enhancer removes noise without changing the picture", async ({ page }) => {

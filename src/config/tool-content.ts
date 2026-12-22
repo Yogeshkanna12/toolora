@@ -133,10 +133,10 @@ export const toolContent: Record<ToolId, ToolContent> = {
     intro:
       "The AI finds the subject and clears everything behind it. You get a transparent PNG at the full size of your photo.",
     steps: [
-      { title: "Add a photo", body: "One clear subject in front of a calmer background works best." },
-      { title: "Choose the new background", body: "Keep it transparent, or put white or black behind the subject." },
-      { title: "Remove the background", body: "The first run downloads the AI model, 47 MB. After that it is kept in your browser." },
-      { title: "Compare and download", body: "Drag the divider across to check hair and edges, then save the PNG." },
+      { title: "Add a photo", body: "One clear subject works best: a person, an animal or an object." },
+      { title: "Remove the background", body: "The first run downloads the AI models, 48 MB, or 92 MB when there is a person in the photo. After that they are kept in your browser." },
+      { title: "Check and correct", body: "Compare both pictures side by side. In Touch up, paint back anything that is missing, or paint away what was left behind." },
+      { title: "Refine and download", body: "Adjust the outline, keep the background transparent or make it white or black, and save a full-size PNG." },
     ],
   },
   "enhance-photo": {

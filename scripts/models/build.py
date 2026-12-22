@@ -50,6 +50,19 @@ def cutout():  # IS-Net: finds the main subject
     onnx.save(store_weights_as_int8(model), tmp("cutout.onnx"))
 
 
+def packed_upgrade(source, target):  # Older files need a newer format before their weights can be packed.
+    from onnx import version_converter
+    model = onnx.load(src(source)); del model.graph.output[1:]
+    known = {t.name for t in model.graph.initializer}
+    inputs = [i for i in model.graph.input if i.name not in known]; del model.graph.input[:]; model.graph.input.extend(inputs)
+    onnx.save(store_weights_as_int8(version_converter.convert_version(model, 17)), tmp(target + ".onnx"))
+
+
+def people():
+    packed_upgrade("u2net_human_seg.onnx", "body")  # U2-Net trained on people: which pixels are a person, clothes and shoes included
+    packed_upgrade("yolox_nano.onnx", "people")  # YOLOX-nano: whether there is a person at all
+
+
 class Restorer(nn.Module):  # Real-ESRGAN's compact network
     def __init__(self):
         super().__init__()
@@ -147,6 +160,6 @@ def split(names):
 
 
 if __name__ == "__main__":
-    steps = {"cutout": cutout, "clean": lambda: restorer("clean", 1.0), "upscale": lambda: restorer("upscale", 0.5), "eraser": eraser, "speech": speech, "reader": reader, "meaning": meaning, "voice": lambda: onnx.save(onnx.load(src("silero_vad.onnx")), tmp("voice.onnx"))}
+    steps = {"cutout": cutout, "people": people, "clean": lambda: restorer("clean", 1.0), "upscale": lambda: restorer("upscale", 0.5), "eraser": eraser, "speech": speech, "reader": reader, "meaning": meaning, "voice": lambda: onnx.save(onnx.load(src("silero_vad.onnx")), tmp("voice.onnx"))}
     for name in sys.argv[3:] or steps: steps[name]()
-    split(["cutout", "clean", "upscale", "eraser", "speech-encoder", "speech-decoder", "reader", "meaning", "voice"])
+    split(["cutout", "body", "people", "clean", "upscale", "eraser", "speech-encoder", "speech-decoder", "reader", "meaning", "voice"])

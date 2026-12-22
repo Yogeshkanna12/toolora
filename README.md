@@ -5,7 +5,7 @@ The name is set once, in `src/config/site.ts`.
 
 ## Run it
 
-Node 22.13 or newer. The download is about 230 MB, because the AI models are part of the repository.
+Node 22.13 or newer. The download is about 270 MB, because the AI models are part of the repository.
 
 ```bash
 npm install
@@ -64,7 +64,7 @@ no API, key or usage fee, and no photo or video is sent anywhere.
 
 | Tool | Models | First download |
 | --- | --- | --- |
-| Background Remover | IS-Net | 47 MB |
+| Background Remover | YOLOX-nano, IS-Net, and U-2-Net for people | 48 MB, 92 MB with people |
 | Enhancer, Upscaler | Real-ESRGAN | 5 MB each |
 | Object Remover | MI-GAN | 9 MB |
 | Restoration | MI-GAN, Real-ESRGAN | 14 MB |
@@ -100,7 +100,7 @@ Remove the matching `planned` entry in `src/config/categories.ts`.
 - **Compress PDF** re-encodes ordinary RGB and grey images only. CMYK, JPEG 2000 and masks are left alone.
 - **Image tools** do not open HEIC or animated images. Safari cannot write WebP, so the tools say so there.
 - **PNG compression** uses our own palette reducer and PNG writer (`quantize.ts`, `indexed-png.ts`), because canvas only writes full-colour PNGs.
-- **Background Remover** can leave part of a second object half visible, and struggles when the subject fills the frame.
+- **Background Remover** can still miss parts that hardly differ from what is behind them, and furniture that someone sits on may need "People only". Touch up is there to correct both.
 - **Enhancer, Restoration and Upscaler** draw likely detail. They cannot recover what was never captured. Restoration has no model for faces, on purpose, so that nobody's face is replaced.
 - **Object Remover** imagines what was hidden. Large objects on busy backgrounds leave visible traces.
 - **Speech tools** use the "base" size of Whisper. Names, numbers, strong accents and loud music cause mistakes. Languages other than English are less accurate.

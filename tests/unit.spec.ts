@@ -6,6 +6,7 @@ import { parseFontName } from "../src/features/pdf/pdf-to-word/read";
 import { formatPageRanges, parsePageRanges } from "../src/features/pdf/utils/page-ranges";
 import { matchFamily } from "../src/features/pdf/word-to-pdf/fonts";
 import { paginate } from "../src/features/pdf/word-to-pdf/paginate";
+import { blur, combine, refineMask, subjectColours } from "../src/features/photo/cutout-mask";
 import { toCaptions, toSrt, toVtt } from "../src/features/video/captions";
 import { toSentences } from "../src/features/video/meaning";
 import { findSilences, keepOutside } from "../src/features/video/silence";
@@ -132,4 +133,56 @@ test("speech times snap to nearby pauses", () => {
 test("speech that repeats itself is cut", () => {
   expect(cutRepetition([1, 2, 3, 4, 5])).toBeNull();
   expect(cutRepetition([9, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4])).toBe(5);
+});
+
+test("dark legs that one model misses are filled in, and furniture is left out", () => {
+  const size = 256;
+  const area = (test: (x: number, y: number) => boolean) => Float32Array.from({ length: size * size }, (_, i) => (test(i % size, Math.floor(i / size)) ? 1 : 0));
+  // A figure from row 30 to 230. The exact model stops at the hips and takes in a chair on the right.
+  const front = area((x, y) => (x >= 100 && x < 150 && y >= 30 && y < 130) || (x >= 190 && x < 230 && y >= 100 && y < 230));
+  const body = area((x, y) => x >= 100 && x < 150 && y >= 30 && y < 230);
+  const at = (mask: Float32Array, x: number, y: number) => mask[y * size + x];
+
+  const person = combine({ person: true, front, body }, "auto", size);
+  expect(at(person, 125, 60)).toBe(1);
+  expect(at(person, 125, 200)).toBeGreaterThan(0.95); // Leg
+  expect(at(person, 102, 200)).toBeGreaterThan(0.9); // Edge of the leg
+  expect(at(person, 210, 160)).toBe(0); // Chair
+  expect(at(person, 60, 200)).toBe(0);
+  expect(at(combine({ person: true, front, body }, "all", size), 210, 160)).toBe(1);
+  // Something held stays, unless only people are wanted. A cushion that only the rough model sees is not added.
+  const bag = (x: number, y: number) => x >= 150 && x < 180 && y >= 90 && y < 120;
+  const cushion = (x: number, y: number) => x >= 10 && x < 50 && y >= 150 && y < 190;
+  const withBag = { person: true, front: front.map((value, i) => (bag(i % size, Math.floor(i / size)) ? 1 : value)), body: body.map((value, i) => (cushion(i % size, Math.floor(i / size)) ? 1 : value)) };
+  expect(at(combine(withBag, "auto", size), 170, 105)).toBeGreaterThan(0.95);
+  expect(at(combine(withBag, "person", size), 172, 105)).toBeLessThan(0.05);
+  expect(at(combine(withBag, "auto", size), 30, 170)).toBe(0);
+  // A small gap in the rough answer leaves no hole in what the exact one is sure of, but real gaps stay open.
+  const holed = area((x, y) => x >= 60 && x < 190 && y >= 30 && y < 230 && !(x >= 118 && x < 132 && y >= 70 && y < 84));
+  const sure = area((x, y) => x >= 60 && x < 190 && y >= 30 && y < 230);
+  expect(at(combine({ person: true, front: sure, body: holed }, "auto", size), 125, 77)).toBe(1);
+  expect(at(combine({ person: true, front: holed, body: holed }, "auto", size), 125, 77)).toBeLessThan(0.05);
+  // Without a person, nothing changes.
+  expect(combine({ person: false, front, body: null }, "auto", size)).toEqual(front);
+});
+
+test("masks scale without shifting, and brush marks win", () => {
+  const mask = Float32Array.from({ length: 64 * 64 }, (_, i) => (i % 64 < 32 ? 1 : 0));
+  const touch = new Uint8ClampedArray(128 * 40 * 4);
+  touch.set([0, 255, 0, 255], (10 * 128 + 100) * 4);
+  touch.set([255, 0, 0, 255], (10 * 128 + 20) * 4);
+  const alpha = refineMask(mask, 128, 40, { edge: 0.5, feather: 0 }, touch, 64);
+  expect([alpha[60], alpha[67], alpha[10 * 128 + 100], alpha[10 * 128 + 20]]).toEqual([255, 0, 255, 0]);
+  const soft = refineMask(mask, 128, 40, { edge: 0.5, feather: 12 }, undefined, 64);
+  expect(soft[64]).toBeGreaterThan(90);
+  expect(soft[64]).toBeLessThan(160);
+  expect([soft[40], soft[90]]).toEqual([255, 0]);
+  expect(Math.max(...blur(new Float32Array(100).fill(1), 10, 10, 3).map((value) => Math.abs(value - 1)))).toBeLessThan(1e-6);
+});
+
+test("outline colours come from the subject, not from the old background", () => {
+  const alpha = Uint8ClampedArray.from({ length: 60 * 20 }, (_, i) => (i % 60 < 30 ? 255 : i % 60 < 32 ? 128 : 0));
+  const pixels = Uint8ClampedArray.from({ length: 60 * 20 * 4 }, (_, i) => (i % 4 === 3 ? 255 : Math.floor(i / 4) % 60 < 30 ? [200, 40, 40][i % 4] : [40, 220, 40][i % 4]));
+  const colours = subjectColours(pixels, alpha, 60, 20);
+  expect([...colours.slice(31 * 4, 31 * 4 + 4)]).toEqual([200, 40, 40, 255]);
 });
