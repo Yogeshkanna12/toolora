@@ -126,4 +126,134 @@ export const toolContent: Record<ToolId, ToolContent> = {
       { title: "Download", body: "Save one image, or all of them in a ZIP." },
     ],
   },
+  "remove-background": {
+    seoTitle: "Remove image background: transparent PNG, free",
+    seoDescription:
+      "Remove the background from a photo with AI that runs in your browser. Full-size transparent PNG, no watermark, no sign-up and no uploads.",
+    intro:
+      "The AI finds the subject and clears everything behind it. You get a transparent PNG at the full size of your photo.",
+    steps: [
+      { title: "Add a photo", body: "One clear subject in front of a calmer background works best." },
+      { title: "Choose the new background", body: "Keep it transparent, or put white or black behind the subject." },
+      { title: "Remove the background", body: "The first run downloads the AI model, 47 MB. After that it is kept in your browser." },
+      { title: "Compare and download", body: "Drag the divider across to check hair and edges, then save the PNG." },
+    ],
+  },
+  "enhance-photo": {
+    seoTitle: "Photo enhancer: clean, sharpen and brighten, free",
+    seoDescription:
+      "Reduce noise, sharpen detail and fix flat lighting with AI that runs in your browser. Full size, no watermark, no sign-up and no uploads.",
+    intro:
+      "Clean up a grainy, soft or badly lit photo. The original is mixed back in, so people keep looking like themselves.",
+    steps: [
+      { title: "Add a photo", body: "JPG, PNG and WebP files all work." },
+      { title: "Choose what to improve", body: "Set the strength of the cleaning, and decide whether to balance the light." },
+      { title: "Enhance", body: "Quick is ready soonest. Fine works on more pixels and takes longer." },
+      { title: "Compare and download", body: "Your photo keeps its size and format." },
+    ],
+  },
+  "restore-photo": {
+    seoTitle: "Restore old photos: repair scratches and fading, free",
+    seoDescription:
+      "Repair scratches, grain and fading in scanned photographs with AI in your browser. You choose what is repaired. No sign-up and no uploads.",
+    intro:
+      "Scan an old photograph and repair scratches, grain and fading. You see every mark before it is repaired, and faces are never redrawn.",
+    steps: [
+      { title: "Add a scan", body: "A flat, sharp scan gives the AI the most to work with." },
+      { title: "Check the marks", body: "Likely scratches are shown in pink. Paint over any that were missed and erase the ones that are not damage." },
+      { title: "Restore", body: "Marked areas are rebuilt from what surrounds them. Grain and fading are handled separately, and either can be switched off." },
+      { title: "Compare and download", body: "Keep your original too: a repair is a good guess, not a record." },
+    ],
+  },
+  "remove-object": {
+    seoTitle: "Remove objects from photos: free AI eraser",
+    seoDescription:
+      "Paint over an unwanted object and let AI rebuild the background, in your browser. Compare before and after. No sign-up and no uploads.",
+    intro:
+      "Paint over a passer-by, a bin or a stray cable. The AI rebuilds that area and leaves the rest of the photo untouched.",
+    steps: [
+      { title: "Add a photo", body: "JPG, PNG and WebP files all work." },
+      { title: "Paint over the object", body: "Use a mouse, a finger or the arrow keys and Space. Include its shadow." },
+      { title: "Remove", body: "Only the painted area changes. The first run downloads a 9 MB model." },
+      { title: "Compare and download", body: "Drag the divider to check the result. Adjust the marks and try again if needed." },
+    ],
+  },
+  "upscale-photo": {
+    seoTitle: "Upscale images 2× or 4× with AI, free",
+    seoDescription:
+      "Enlarge JPG, PNG and WebP pictures 2× or 4× with AI that runs in your browser. Crisper than plain resizing. No sign-up and no uploads.",
+    intro:
+      "Enlarge a small picture for a print, a slide or a bigger screen. Edges come out crisper than with plain resizing.",
+    steps: [
+      { title: "Add a picture", body: "You see the exact output size for each option." },
+      { title: "Choose 2× or 4×", body: "Go up to 50 megapixels in total." },
+      { title: "Upscale", body: "Larger pictures take longer. The time depends on your device, and you can cancel." },
+      { title: "Compare and download", body: "The picture keeps its format and any transparency." },
+    ],
+  },
+  "summarize-video": {
+    seoTitle: "Summarise a video: key points and timestamps, free",
+    seoDescription:
+      "Turn a video into a short summary, topics and key moments with timestamps, using AI in your browser. No sign-up and no uploads.",
+    intro:
+      "See what a talk, lesson or meeting covers before you watch it. Every line links to the moment it was said.",
+    steps: [
+      { title: "Add a video", body: "Up to 1 GB and 60 minutes, with clear speech." },
+      { title: "Choose a length", body: "Short gives three lines, Long gives nine." },
+      { title: "Summarise", body: "The AI writes down the speech and picks the sentences that matter most. The first run downloads the models, about 100 MB." },
+      { title: "Jump, copy or download", body: "Press a time to watch that part, or save the summary with the transcript." },
+    ],
+  },
+  "video-subtitles": {
+    seoTitle: "Subtitle generator: SRT and VTT from video, free",
+    seoDescription:
+      "Create subtitles from a video with AI in your browser. Edit text and timing, then download SRT or VTT. 29 languages. No sign-up and no uploads.",
+    intro:
+      "The AI writes down what is said and when. Fix names and timing beside the video, then save the subtitles.",
+    steps: [
+      { title: "Add a video", body: "Up to 1 GB and 60 minutes. Clear speech without loud music works best." },
+      { title: "Pick the language", body: "Let the AI detect it, or choose it yourself. You can also translate to English." },
+      { title: "Check and edit", body: "Change text and times. The player shows your subtitles as you work." },
+      { title: "Download", body: "SRT suits most editors and players, VTT suits websites." },
+    ],
+  },
+  "video-highlights": {
+    seoTitle: "Find video highlights and export clips, free",
+    seoDescription:
+      "Let AI suggest the strongest parts of a video, adjust them and export clips, all in your browser. No watermark, no sign-up and no uploads.",
+    intro:
+      "Let the AI suggest the parts most worth sharing. You choose, trim and export them.",
+    steps: [
+      { title: "Add a video", body: "Up to 1 GB and 60 minutes. Videos without speech work too." },
+      { title: "Find highlights", body: "Each suggestion says why it was picked." },
+      { title: "Choose and trim", body: "Play a clip, change its start or end, and clear the ones you do not want." },
+      { title: "Export", body: "Save one joined video, or separate clips in a ZIP." },
+    ],
+  },
+  "remove-silence": {
+    seoTitle: "Remove silence from video, free",
+    seoDescription:
+      "Detect pauses in a video with AI, review each one and export a tighter cut, in your browser. No watermark, no sign-up and no uploads.",
+    intro:
+      "Tighten a recording without scrubbing through it. You see and approve every cut before it is made.",
+    steps: [
+      { title: "Add a video", body: "Up to 1 GB and 60 minutes." },
+      { title: "Find silences", body: "The AI tells speech from background noise. You can also go by volume alone." },
+      { title: "Review the cuts", body: "Listen around each pause, set the shortest length and keep the ones you like." },
+      { title: "Export", body: "The video is written again in good quality, with sound and picture in step." },
+    ],
+  },
+  "video-assistant": {
+    seoTitle: "Ask questions about a video, free",
+    seoDescription:
+      "Ask about a video and get answers quoted from what was said, with timestamps, using AI in your browser. No sign-up and no uploads.",
+    intro:
+      "Ask about a talk, lesson or meeting. Answers come only from what is said in it, with the moment to check.",
+    steps: [
+      { title: "Add a video", body: "Up to 1 GB and 60 minutes, with clear speech." },
+      { title: "Let it listen", body: "The AI writes down the whole video once. The first run downloads the models, about 170 MB." },
+      { title: "Ask in English", body: "Short, direct questions work best: who, what, when, how many." },
+      { title: "Check the source", body: "Every answer shows the words it came from. Press the time to hear them." },
+    ],
+  },
 };

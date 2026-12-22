@@ -1,11 +1,12 @@
 export type CategoryId =
   | "pdf"
   | "image"
+  | "ai-photo"
+  | "ai-video"
   | "text"
   | "math"
   | "media"
-  | "career"
-  | "ai";
+  | "career";
 
 export interface Category {
   id: CategoryId;
@@ -36,6 +37,22 @@ export const categories: Category[] = [
     planned: [],
   },
   {
+    id: "ai-photo",
+    name: "AI Photo Tools",
+    shortName: "AI photo",
+    description: "Cut out, repair and enlarge photos with AI that runs on your own device.",
+    href: "/tools/ai-photo",
+    planned: [],
+  },
+  {
+    id: "ai-video",
+    name: "AI Video Tools",
+    shortName: "AI video",
+    description: "Understand, caption and tighten videos without sending them anywhere.",
+    href: "/tools/ai-video",
+    planned: [],
+  },
+  {
     id: "text",
     name: "Text & Writing",
     shortName: "Text",
@@ -45,6 +62,11 @@ export const categories: Category[] = [
         name: "Word Counter",
         description: "Count words, characters and reading time.",
         keywords: ["count", "characters", "letters", "essay"],
+      },
+      {
+        name: "Document Summariser",
+        description: "Turn long documents into short, readable summaries.",
+        keywords: ["summary", "summarize", "ai", "shorten"],
       },
     ],
   },
@@ -89,19 +111,6 @@ export const categories: Category[] = [
         name: "Resume Builder",
         description: "Write and export a clean, readable CV.",
         keywords: ["cv", "job", "career", "application"],
-      },
-    ],
-  },
-  {
-    id: "ai",
-    name: "AI-Powered Tools",
-    shortName: "AI",
-    description: "Assistants for summarising and rewriting, with clear privacy terms.",
-    planned: [
-      {
-        name: "Document Summariser",
-        description: "Turn long documents into short, readable summaries.",
-        keywords: ["summary", "summarize", "ai", "shorten"],
       },
     ],
   },

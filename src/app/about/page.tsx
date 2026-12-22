@@ -28,14 +28,14 @@ const sections = [
     title: "How your files are handled",
     body: [
       "Files are read into your browser's memory, processed there and saved back to your device. They are not uploaded, stored or logged.",
-      "One small preference is kept on your device: a note that you have already seen the introduction, so that it does not play again.",
+      "Two things are kept in your browser: a note that you have already seen the introduction, and the AI models you have used, so that they are not downloaded again. Clearing the data for this site removes both.",
     ],
   },
   {
     title: "What comes next",
     body: [
-      "PDF and image tools came first. Text, calculations, media, study and AI-assisted tools are planned. They will stay marked as coming soon until they actually work.",
-      "An AI tool may need a server. If so, that tool will explain what is sent and where, and will ask for your permission first.",
+      "PDF and image tools came first, followed by AI tools for photos and videos. Text, calculation, audio and study tools are planned. They will stay marked as coming soon until they actually work.",
+      "The AI tools use open-source models that run in your browser. If a future tool ever needs a server, it will explain what is sent and where, and will ask for your permission first.",
     ],
   },
 ];

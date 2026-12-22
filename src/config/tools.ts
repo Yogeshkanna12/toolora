@@ -9,7 +9,17 @@ export type ToolId =
   | "pdf-to-word"
   | "compress-image"
   | "resize-image"
-  | "convert-image";
+  | "convert-image"
+  | "remove-background"
+  | "enhance-photo"
+  | "restore-photo"
+  | "remove-object"
+  | "upscale-photo"
+  | "summarize-video"
+  | "video-subtitles"
+  | "video-highlights"
+  | "remove-silence"
+  | "video-assistant";
 
 /**
  * Everything the dashboard, search, navigation and sitemap need to know about
@@ -135,7 +145,7 @@ export const tools: Tool[] = [
     to: "New size",
     keywords: ["resize", "dimensions", "crop", "scale", "photo", "picture", "pixels", "width", "height", "instagram", "square", "enlarge", "jpg", "png", "webp"],
     addedAt: "2026-12-22",
-    featured: true,
+    featured: false,
     related: ["compress-image", "convert-image", "jpg-to-pdf"],
   },
   {
@@ -150,6 +160,136 @@ export const tools: Tool[] = [
     addedAt: "2026-12-22",
     featured: false,
     related: ["compress-image", "resize-image", "pdf-to-jpg"],
+  },
+  {
+    id: "remove-background",
+    name: "Background Remover",
+    description: "Cut out the subject of a photo and save it with a transparent background.",
+    category: "ai-photo",
+    href: "/tools/ai-photo/remove-background",
+    from: "Photo",
+    to: "Cut-out",
+    keywords: ["background remover", "remove bg", "transparent", "cutout", "cut out", "png", "product photo", "ai"],
+    addedAt: "2026-12-22",
+    featured: true,
+    related: ["remove-object", "upscale-photo", "convert-image"],
+  },
+  {
+    id: "enhance-photo",
+    name: "Photo Enhancer",
+    description: "Clean up grain, sharpen detail and balance the light in a dull photo.",
+    category: "ai-photo",
+    href: "/tools/ai-photo/enhance-photo",
+    from: "Dull",
+    to: "Clear",
+    keywords: ["enhance", "improve", "sharpen", "noise", "denoise", "grain", "blurry", "unblur", "dark", "brightness", "contrast", "lighting", "clarity", "ai"],
+    addedAt: "2026-12-22",
+    featured: false,
+    related: ["restore-photo", "upscale-photo", "compress-image"],
+  },
+  {
+    id: "restore-photo",
+    name: "Photo Restoration",
+    description: "Repair scratches, grain and fading in old photographs.",
+    category: "ai-photo",
+    href: "/tools/ai-photo/restore-photo",
+    from: "Damaged",
+    to: "Repaired",
+    keywords: ["restore", "old photo", "scratch", "scratches", "repair", "damaged", "faded", "vintage", "family", "ai"],
+    addedAt: "2026-12-22",
+    featured: false,
+    related: ["enhance-photo", "remove-object", "upscale-photo"],
+  },
+  {
+    id: "remove-object",
+    name: "Object Remover",
+    description: "Paint over something you do not want, and let AI fill the space.",
+    category: "ai-photo",
+    href: "/tools/ai-photo/remove-object",
+    from: "Photo",
+    to: "Tidied",
+    keywords: ["erase", "eraser", "remove person", "remove people", "delete", "magic eraser", "watermark", "text", "inpaint", "clean up", "ai"],
+    addedAt: "2026-12-22",
+    featured: false,
+    related: ["remove-background", "restore-photo", "enhance-photo"],
+  },
+  {
+    id: "upscale-photo",
+    name: "Image Upscaler",
+    description: "Enlarge small pictures 2× or 4× with cleaner edges.",
+    category: "ai-photo",
+    href: "/tools/ai-photo/upscale-photo",
+    from: "Small",
+    to: "2× or 4×",
+    keywords: ["upscale", "enlarge", "bigger", "increase size", "resolution", "hd", "4k", "quality", "super resolution", "pixelated", "ai"],
+    addedAt: "2026-12-22",
+    featured: true,
+    related: ["enhance-photo", "resize-image", "remove-background"],
+  },
+  {
+    id: "summarize-video",
+    name: "Video Summarizer",
+    description: "Get the main points, topics and key moments of a video.",
+    category: "ai-video",
+    href: "/tools/ai-video/summarize-video",
+    from: "Video",
+    to: "Summary",
+    keywords: ["summary", "summarise", "summarize", "summariser", "transcript", "transcribe", "key points", "notes", "lecture", "meeting", "topics", "chapters", "ai"],
+    addedAt: "2026-12-22",
+    featured: true,
+    related: ["video-assistant", "video-highlights", "video-subtitles"],
+  },
+  {
+    id: "video-subtitles",
+    name: "Subtitle Generator",
+    description: "Turn speech into timed subtitles you can edit and save as SRT or VTT.",
+    category: "ai-video",
+    href: "/tools/ai-video/video-subtitles",
+    from: "Speech",
+    to: "SRT, VTT",
+    keywords: ["subtitle", "subtitles", "captions", "caption", "srt", "vtt", "transcribe", "transcription", "speech to text", "translate", "ai"],
+    addedAt: "2026-12-22",
+    featured: true,
+    related: ["summarize-video", "remove-silence", "video-assistant"],
+  },
+  {
+    id: "video-highlights",
+    name: "Video Highlights",
+    description: "Find the parts most worth sharing and export them as clips.",
+    category: "ai-video",
+    href: "/tools/ai-video/video-highlights",
+    from: "Video",
+    to: "Clips",
+    keywords: ["highlight", "highlights", "clips", "clip", "shorts", "reel", "reels", "best moments", "trim", "cut", "ai"],
+    addedAt: "2026-12-22",
+    featured: false,
+    related: ["summarize-video", "remove-silence", "video-subtitles"],
+  },
+  {
+    id: "remove-silence",
+    name: "Silence Remover",
+    description: "Find the pauses in a video, review them and cut them out.",
+    category: "ai-video",
+    href: "/tools/ai-video/remove-silence",
+    from: "Pauses",
+    to: "Tight cut",
+    keywords: ["silence", "silent", "pause", "pauses", "jump cut", "cut", "trim", "dead air", "shorten", "edit", "ai"],
+    addedAt: "2026-12-22",
+    featured: false,
+    related: ["video-subtitles", "video-highlights", "summarize-video"],
+  },
+  {
+    id: "video-assistant",
+    name: "Video Assistant",
+    description: "Ask questions about a video and get answers with the exact moment.",
+    category: "ai-video",
+    href: "/tools/ai-video/video-assistant",
+    from: "Question",
+    to: "Answer",
+    keywords: ["ask", "question", "questions", "chat", "answer", "assistant", "explain", "lecture", "study", "search video", "ai"],
+    addedAt: "2026-12-22",
+    featured: false,
+    related: ["summarize-video", "video-subtitles", "video-highlights"],
   },
 ];
 

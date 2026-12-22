@@ -23,8 +23,8 @@ const columns = [
 export function Footer() {
   return (
     <footer className="border-t border-line bg-surface">
-      <div className="container-page grid gap-12 py-16 sm:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
-        <div className="sm:col-span-3 lg:col-span-1">
+      <div className="container-page grid gap-12 py-16 grid-cols-2 sm:grid-cols-3 lg:grid-cols-[1.3fr_repeat(5,1fr)] lg:gap-8">
+        <div className="col-span-full lg:col-span-1">
           <p className="font-display text-4xl tracking-tight">{siteConfig.name}</p>
           <p className="mt-4 max-w-xs leading-relaxed text-muted">{siteConfig.tagline}</p>
         </div>

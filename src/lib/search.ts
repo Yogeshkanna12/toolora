@@ -35,6 +35,11 @@ const SYNONYMS: Record<string, string> = {
   separate: "split", divide: "split", extract: "split", splitter: "split",
   calculator: "calculate", calculation: "calculate", calculations: "calculate",
   maths: "math", mathematics: "math", cv: "resume", converter: "convert", conversion: "convert",
+  bg: "background", backgrounds: "background", erase: "remove", eraser: "remove", delete: "remove", remover: "remove", removal: "remove", removing: "remove",
+  captions: "subtitle", caption: "subtitle", subtitles: "subtitle", videos: "video", clips: "clip", highlights: "highlight",
+  enlarge: "upscale", bigger: "upscale", upscaler: "upscale", upscaling: "upscale", improve: "enhance", enhancer: "enhance", enhancement: "enhance",
+  repair: "restore", fix: "restore", restoration: "restore", summarise: "summary", summarize: "summary", summarizer: "summary", summariser: "summary", summaries: "summary",
+  silences: "silence", silent: "silence", pauses: "pause", scratches: "scratch", questions: "question", objects: "object",
 };
 
 function tokenize(text: string): string[] {

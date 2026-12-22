@@ -25,13 +25,14 @@ const reasons = [
   },
   {
     title: "Honest about limits",
-    body: "Every tool says what it cannot do well. If your file will not get any smaller, you will be told so instead of being shown a made-up result.",
+    body: "If a file will not get any smaller, or a video does not answer your question, you will be told so instead of being shown a made-up result.",
   },
 ];
 
 const privacyFacts = [
-  "Documents are opened, processed and saved in your browser's memory.",
-  "The site's security policy tells your browser to refuse connections to other servers, so a document cannot be sent to one.",
+  "Files are opened, processed and saved in your browser's memory, including by the AI tools.",
+  "The site's security policy tells your browser to refuse connections to other servers, so a file cannot be sent to one.",
+  "AI models are downloaded from this site the first time you use them, then kept in your browser. The traffic only goes one way.",
   "There are no analytics scripts, tracking cookies or accounts.",
   "Closing the page, or pressing Start over, discards the file.",
 ];
@@ -82,7 +83,7 @@ export default function HomePage() {
           <div>
             <h2 id="new-heading" className={heading}>Recently added</h2>
             <p className="mt-5 max-w-sm leading-relaxed text-muted">
-              PDF and image tools are here. Each tool is released only once it does the whole job.
+              AI photo and video tools are here. They run on your own device, so your pictures and recordings stay with you.
             </p>
           </div>
           <ul className="divide-y divide-line border-y border-line">
@@ -122,7 +123,7 @@ export default function HomePage() {
               </Link>
             </div>
           ))}
-          <ul className="grid overflow-hidden rounded-panel border border-line sm:grid-cols-2 md:col-span-2 lg:grid-cols-5">
+          <ul className="grid overflow-hidden rounded-panel border border-line sm:grid-cols-2 md:col-span-2 lg:grid-cols-4">
             {soon.map((category) => (
               <li key={category.id} className="-mr-px -mb-px border-r border-b border-line p-6">
                 <div className="flex items-start justify-between gap-3">
@@ -142,8 +143,8 @@ export default function HomePage() {
           <div>
             <h2 id="privacy-heading" className={heading}>Your files stay yours. Literally.</h2>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted">
-              Most online converters ask you to upload a document first. Here the tool comes to your file instead: your
-              browser downloads the converter once, then does the work itself.
+              Most online tools ask you to upload a file first. Here the tool comes to your file instead: your
+              browser downloads the tool once, then does the work itself.
             </p>
           </div>
           <ul className="space-y-5 self-center">
