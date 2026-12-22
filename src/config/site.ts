@@ -8,7 +8,7 @@ export const siteConfig = {
   name: "Toolora",
   tagline: "One platform. Every everyday task. Completely free.",
   description:
-    "Free everyday tools for documents and PDFs. Convert, merge, split and compress files in your browser, with no sign-up, no ads and no uploads.",
+    "Free everyday tools for PDFs, documents and images. Convert, merge, compress and resize files in your browser, with no sign-up, no ads and no uploads.",
   url: (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, ""),
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || null,
   heroVideo: "/video/hero.mp4",

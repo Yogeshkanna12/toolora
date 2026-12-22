@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { DownloadResult } from "@/components/tools/DownloadResult";
 import { FileDropzone } from "@/components/tools/FileDropzone";
 import { ProcessingStatus } from "@/components/tools/ProcessingStatus";
@@ -11,86 +11,25 @@ import { OptionGroup } from "@/components/ui/OptionGroup";
 import { LIMITS } from "@/lib/constants";
 import { baseName } from "@/lib/download";
 import { formatSize } from "@/lib/format-size";
+import { useImageFiles } from "@/lib/use-image-files";
 import { useTask } from "@/lib/use-task";
 import { jpgToPdf, type JpgToPdfOptions } from "../converters/jpg-to-pdf";
-import { canvasToBlob, releaseCanvas } from "../utils/pdfjs";
-import { IconButton } from "./IconButton";
+import { IconButton } from "@/components/ui/IconButton";
 import { PdfPreview } from "./PdfPreview";
 import { SortableList } from "./SortableList";
 
-interface ImageItem {
-  id: string;
-  file: File;
-  /** Missing while the small preview is being made. */
-  thumbnail?: string;
-  broken?: boolean;
-}
-
-/** A small copy, because holding dozens of full-size photos in memory crashes phones. */
-async function makeThumbnail(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 360 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const blob = await canvasToBlob(canvas, "image/jpeg", 0.8);
-  releaseCanvas(canvas);
-  return URL.createObjectURL(blob);
-}
-
 export function JpgToPdfTool() {
-  const [items, setItems] = useState<ImageItem[]>([]);
+  const { items, setItems, add, remove, clear } = useImageFiles();
   const [options, setOptions] = useState<JpgToPdfOptions>({ format: "a4", orientation: "auto", marginMm: 10 });
   const { state, run, reset } = useTask<Blob>();
   const marginId = useId();
-  const nextId = useRef(0);
-  const urls = useRef(new Map<string, string>());
-  const mounted = useRef(true);
-
-  useEffect(() => {
-    const active = urls.current;
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      active.forEach((url) => URL.revokeObjectURL(url));
-      active.clear();
-    };
-  }, []);
-
-  const addFiles = async (files: File[]) => {
-    const added = files.map((file) => ({ id: String(nextId.current++), file }));
-    setItems((current) => [...current, ...added]);
-    // One at a time: decoding many large photos in parallel can exhaust memory.
-    for (const item of added) {
-      const result = await makeThumbnail(item.file).then(
-        (thumbnail) => ({ thumbnail }),
-        () => ({ broken: true }),
-      );
-      if (!mounted.current) {
-        if ("thumbnail" in result) URL.revokeObjectURL(result.thumbnail);
-        return;
-      }
-      if ("thumbnail" in result) urls.current.set(item.id, result.thumbnail);
-      setItems((current) => current.map((entry) => (entry.id === item.id ? { ...entry, ...result } : entry)));
-    }
-  };
-
-  const remove = (id: string) => {
-    const url = urls.current.get(id);
-    if (url) URL.revokeObjectURL(url);
-    urls.current.delete(id);
-    setItems((current) => current.filter((item) => item.id !== id));
-  };
-
   const startOver = () => {
-    items.forEach((item) => remove(item.id));
+    clear();
     reset();
   };
 
   const working = state.status === "working";
-  const broken = items.filter((item) => item.broken).length;
+  const broken = items.filter((item) => item.error).length;
 
   if (state.status === "done") {
     const name = items.length === 1 ? baseName(items[0].file.name) : "images";
@@ -101,7 +40,7 @@ export function JpgToPdfTool() {
     );
   }
 
-  if (!items.length) return <FileDropzone kind="jpg" multiple remaining={LIMITS.maxImages} onFiles={addFiles} />;
+  if (!items.length) return <FileDropzone kind="jpg" multiple remaining={LIMITS.maxImages} onFiles={add} />;
 
   return (
     <ToolWorkspace
@@ -120,8 +59,8 @@ export function JpgToPdfTool() {
                   {item.thumbnail ? (
                     // eslint-disable-next-line @next/next/no-img-element -- a local object URL cannot be optimised
                     <img src={item.thumbnail} alt="" draggable={false} className="max-h-full max-w-full object-contain" />
-                  ) : item.broken ? (
-                    <p className="p-3 text-center text-sm text-danger">This image is damaged. Remove it to continue.</p>
+                  ) : item.error ? (
+                    <p className="p-3 text-center text-sm text-danger">{item.error} Remove it to continue.</p>
                   ) : (
                     <div className="absolute inset-0 animate-pulse bg-white/10" />
                   )}
@@ -139,7 +78,7 @@ export function JpgToPdfTool() {
               </div>
             )}
           />
-          <FileDropzone kind="jpg" multiple compact disabled={working} remaining={LIMITS.maxImages - items.length} onFiles={addFiles} />
+          <FileDropzone kind="jpg" multiple compact disabled={working} remaining={LIMITS.maxImages - items.length} onFiles={add} />
           <ProcessingStatus state={state} onCancel={reset} />
         </>
       }

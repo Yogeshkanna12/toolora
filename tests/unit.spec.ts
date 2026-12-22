@@ -15,6 +15,9 @@ test("search understands names, tasks and categories", () => {
   expect(first("pdf to jpg")).toBe("PDF to JPG");
   expect(first("Compress my PDF")).toBe("Compress PDF");
   expect(first("Reduce image size")).toBe("Image Compressor");
+  expect(first("resize photo")).toBe("Image Resizer");
+  expect(first("webp to jpg")).toBe("Image Converter");
+  expect(first("jpeg to png")).toBe("Image Converter");
   expect(first("Calculate attendance")).toBe("Attendance Calculator");
   expect(first("Convert Word document")).toBe("Word to PDF");
   expect(first("combine pdf files")).toBe("Merge & Split PDF");

@@ -1,5 +1,6 @@
 import type { PDFPageProxy } from "pdfjs-dist";
-import { canvasToBlob, loadPdfjs, releaseCanvas } from "../utils/pdfjs";
+import { canvasToBlob, releaseCanvas } from "@/lib/canvas";
+import { loadPdfjs } from "../utils/pdfjs";
 
 /** Coordinates are in points from the top-left corner of the page. */
 export interface Fragment {

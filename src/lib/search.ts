@@ -15,6 +15,8 @@ export interface SearchResult {
 interface IndexEntry extends SearchResult {
   nameWords: string[];
   otherWords: string[];
+  /** Whole phrases such as "webp to jpg", where the order of the words matters. */
+  phrases: string[];
 }
 
 const STOP_WORDS = new Set([
@@ -57,6 +59,7 @@ const index: IndexEntry[] = [
       toolId: tool.id,
       nameWords: tokenize(tool.name),
       otherWords: tokenize([tool.description, category.name, ...tool.keywords].join(" ")),
+      phrases: tool.keywords.map((keyword) => tokenize(keyword).join(" ")),
     };
   }),
   ...categories.flatMap((category) =>
@@ -68,6 +71,7 @@ const index: IndexEntry[] = [
       categoryName: category.name,
       nameWords: tokenize(planned.name),
       otherWords: tokenize([planned.description, category.name, ...planned.keywords].join(" ")),
+      phrases: [],
     })),
   ),
 ];
@@ -94,6 +98,7 @@ export function searchTools(query: string): SearchResult[] {
     let score = scores.reduce((sum, value) => sum + value, 0);
     // "jpg to pdf" and "pdf to jpg" share every word, so order has to count.
     if (entry.nameWords.join(" ").startsWith(phrase)) score += 20;
+    else if (all.length > 1 && entry.phrases.includes(phrase)) score += 15;
     if (entry.href) score += 1;
     return { entry, score, matched };
   });

@@ -26,7 +26,7 @@ const reasons = [
   },
   {
     title: "Honest about limits",
-    body: "Every tool says what it cannot do well. If your PDF will not get any smaller, you will be told so instead of being shown a made-up result.",
+    body: "Every tool says what it cannot do well. If your file will not get any smaller, you will be told so instead of being shown a made-up result.",
   },
 ];
 
@@ -106,11 +106,11 @@ export default function HomePage() {
           <div>
             <h2 id="new-heading" className={heading}>Recently added</h2>
             <p className="mt-5 max-w-sm leading-relaxed text-muted">
-              The first collection covers PDFs and documents. Each tool is released only once it does the whole job.
+              PDF and image tools are here. Each tool is released only once it does the whole job.
             </p>
           </div>
           <ul className="divide-y divide-line border-y border-line">
-            {recentTools.map((tool) => (
+            {recentTools.slice(0, 6).map((tool) => (
               <li key={tool.id}>
                 <Link href={tool.href} className="group flex items-center gap-4 py-4 sm:gap-5">
                   <ToolIcon id={tool.id} className="size-6 shrink-0 text-accent" />
@@ -126,13 +126,13 @@ export default function HomePage() {
 
       <section id="categories" className="container-page py-20 md:py-28" aria-labelledby="categories-heading">
         <h2 id="categories-heading" className={heading}>Explore categories</h2>
-        <div className="mt-10 grid gap-4 lg:grid-cols-[1.1fr_2fr]">
+        <div className="mt-10 grid gap-4 md:grid-cols-2">
           {live.map((category) => (
             <div key={category.id} className="flex flex-col rounded-panel bg-secondary p-7 md:p-8">
               <CategoryIcon id={category.id} className="size-10 text-accent" />
               <h3 className="mt-6 font-ui text-2xl font-semibold tracking-tight">{category.name}</h3>
               <p className="mt-2 leading-relaxed text-white/75">{category.description}</p>
-              <ul className="mt-6 mb-8">
+              <ul className="mt-6 mb-8 grid content-start gap-x-6 sm:grid-cols-2">
                 {toolsByCategory(category.id).map((tool) => (
                   <li key={tool.id}>
                     <Link href={tool.href} className="inline-block py-1.5 text-white/85 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-accent">
@@ -146,9 +146,9 @@ export default function HomePage() {
               </Link>
             </div>
           ))}
-          <ul className="grid overflow-hidden rounded-panel border border-line sm:grid-cols-2">
+          <ul className="grid overflow-hidden rounded-panel border border-line sm:grid-cols-2 md:col-span-2 lg:grid-cols-5">
             {soon.map((category) => (
-              <li key={category.id} className="-mr-px -mb-px border-r border-b border-line p-6 md:p-7">
+              <li key={category.id} className="-mr-px -mb-px border-r border-b border-line p-6">
                 <div className="flex items-start justify-between gap-3">
                   <CategoryIcon id={category.id} className="size-7 text-muted" />
                   <Badge tone="accent">Coming soon</Badge>

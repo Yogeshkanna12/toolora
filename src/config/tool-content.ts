@@ -152,4 +152,79 @@ export const toolContent: Record<ToolId, ToolContent> = {
       { question: "Is my PDF uploaded?", answer: localProcessing },
     ],
   },
+  "compress-image": {
+    seoTitle: "Compress images: reduce JPG, PNG and WebP size, free",
+    seoDescription:
+      "Reduce image file size in your browser, or set a limit such as 200 KB for an upload form. Handles many images at once. No sign-up and no uploads.",
+    intro:
+      "Make pictures lighter to send and upload. Pick a level, or name the size a form asks for and let the tool find the best quality that fits.",
+    steps: [
+      { title: "Add your images", body: "Drop in up to 50 JPG, PNG or WebP files." },
+      { title: "Choose a level or a limit", body: "Balanced suits most uses. Set a size limit when a website will only accept small files." },
+      { title: "Compress", body: "Each image keeps its format. If a new version is not smaller, your original is kept." },
+      { title: "Compare and download", body: "See the size before and after, then save one image or all of them in a ZIP." },
+    ],
+    limits: [
+      "PNG files shrink by using fewer colours. Screenshots and logos hold up very well; a photo saved as PNG shrinks far more if you convert it to JPG or WebP.",
+      "To reach a very low size limit, the tool may also reduce the width and height. It tells you when it does.",
+      "Animated images are not supported.",
+      "Safari cannot create WebP files yet, so WebP images need another browser or a conversion to JPG.",
+    ],
+    faqs: [
+      { question: "Will I see a difference?", answer: "At Light and Balanced, usually only by zooming in. Strong softens fine detail such as hair and grass. Your original file is never changed." },
+      { question: "How does the size limit work?", answer: "The tool tries several qualities and keeps the best one that fits. It counts 1 KB as 1000 bytes, the stricter definition, so the result passes on sites that count either way." },
+      { question: "Does it remove the location from my photos?", answer: "Yes, every newly made image is saved without camera details or location. The exception is an image that was kept as it is, because that is your original file." },
+      { question: "Are my images uploaded?", answer: localProcessing },
+    ],
+  },
+  "resize-image": {
+    seoTitle: "Resize images: change width and height, free",
+    seoDescription:
+      "Resize JPG, PNG and WebP images in your browser by pixels or percentage, with sizes for posts and stories. Handles many at once. No sign-up and no uploads.",
+    intro:
+      "Set the pixels you need, or scale by percentage. Every image shows its new size before you start.",
+    steps: [
+      { title: "Add your images", body: "Drop in up to 50 JPG, PNG or WebP files." },
+      { title: "Set the size", body: "Type a width, a height or both, use a percentage, or pick a common size." },
+      { title: "Choose how it fits", body: "Keep the whole image, or crop it to fill the exact shape." },
+      { title: "Download", body: "Save one image, or all of them in a ZIP." },
+    ],
+    limits: [
+      "Making an image larger cannot add detail, so it will look softer. The tool tells you when that happens.",
+      "Cropping trims both sides equally. You cannot choose which part to keep yet.",
+      "Animated images are not supported.",
+      "Safari cannot create WebP files yet, so WebP images need another browser or a conversion to JPG.",
+    ],
+    faqs: [
+      { question: "Will my picture be stretched?", answer: "No. Proportions are always kept. When you ask for a different shape, the image is either fitted inside it or cropped to fill it." },
+      { question: "Can I resize many images to the same width?", answer: "Yes. Add them all, type the width and leave the height empty. Each image keeps its own proportions." },
+      { question: "Does resizing make the file smaller?", answer: "Reducing the dimensions usually does. If you need a particular file size, use the Image Compressor afterwards and set a limit." },
+      { question: "Are my images uploaded?", answer: localProcessing },
+    ],
+  },
+  "convert-image": {
+    seoTitle: "Convert images: JPG, PNG and WebP, free",
+    seoDescription:
+      "Convert WebP to JPG, PNG to JPG, JPG to PNG and more in your browser. Handles many images at once. No sign-up and no uploads.",
+    intro:
+      "Turn pictures into the format a website, form or app will accept.",
+    steps: [
+      { title: "Add your images", body: "Drop in up to 50 JPG, PNG or WebP files. You can mix formats." },
+      { title: "Pick a format", body: "JPG opens everywhere, PNG keeps every pixel, and WebP makes small files for websites." },
+      { title: "Convert", body: "Images that already have the chosen format are passed through untouched." },
+      { title: "Download", body: "Save one image, or all of them in a ZIP." },
+    ],
+    limits: [
+      "JPG cannot store transparency, so see-through areas turn white. The tool tells you when that happens.",
+      "Converting a JPG to PNG does not bring back lost detail, and usually makes the file larger.",
+      "HEIC photos and animated images are not supported yet.",
+      "Safari cannot create WebP files yet. Use Chrome, Edge or Firefox for that.",
+    ],
+    faqs: [
+      { question: "How do I turn a WebP into a JPG?", answer: "Add the WebP file, leave JPG selected and press Convert. The same works for PNG files." },
+      { question: "Which format should I choose?", answer: "JPG for photos you will share, PNG for logos and screenshots with sharp edges, and WebP for pictures on your own website." },
+      { question: "Will I lose quality?", answer: "Converting to PNG keeps every pixel. JPG and WebP discard a little detail, which is hard to notice at High." },
+      { question: "Are my images uploaded?", answer: localProcessing },
+    ],
+  },
 };

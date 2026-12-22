@@ -78,15 +78,3 @@ export async function renderPage(page: PDFPageProxy, requestedScale: number, sig
   }
   return { canvas, reduced: scale < requestedScale * 0.99 };
 }
-
-export function canvasToBlob(canvas: HTMLCanvasElement, type: "image/jpeg" | "image/png", quality?: number): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new ToolError(MESSAGES.memory))), type, quality);
-  });
-}
-
-/** iOS keeps canvas memory until the canvas is resized to nothing. */
-export function releaseCanvas(canvas: HTMLCanvasElement): void {
-  canvas.width = 0;
-  canvas.height = 0;
-}

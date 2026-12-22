@@ -1,6 +1,6 @@
 import type { PDFDocument, PDFObject, PDFRawStream, PDFRef } from "pdf-lib";
 import { yieldToBrowser } from "@/lib/errors";
-import { deflate } from "./streams";
+import { deflate } from "@/lib/zlib";
 
 type PdfLib = typeof import("pdf-lib");
 

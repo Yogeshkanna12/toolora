@@ -37,7 +37,8 @@ src/config/      Brand, categories, the tool list and each tool's help text
 src/app/         Routes, metadata, sitemap, share image
 src/components/  Shared interface: layout, hero and intro, tool building blocks
 src/lib/         File validation, downloads, search, task state
-src/features/pdf/  One folder per converter, plus the tool interfaces
+src/features/pdf/    One folder per converter, plus the tool interfaces
+src/features/image/  Compress, resize and convert, on one shared workspace
 tests/           Browser and unit tests, sample files
 ```
 
@@ -68,6 +69,8 @@ Remove the matching `planned` entry in `src/config/categories.ts`.
 - **Word to PDF** uses its own layout, not Word's. Page breaks can differ. Charts, SmartArt and shapes are left out, and the tool says so.
 - **PDF to Word** infers paragraphs, tables and columns from text positions. Scans are refused because there is no OCR.
 - **Compress PDF** re-encodes ordinary RGB and grey images only. CMYK, JPEG 2000 and masks are left alone.
+- **Image tools** do not open HEIC or animated images. Safari cannot write WebP, so the tools say so there.
+- **PNG compression** uses our own palette reducer and PNG writer (`quantize.ts`, `indexed-png.ts`), because canvas only writes full-colour PNGs.
 - Password-protected PDFs and old `.doc` files are not supported.
 - Very large files are limited by the memory of the visitor's device.
 

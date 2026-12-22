@@ -105,6 +105,11 @@
  * paint for first-time visitors only. Everyone else, including visitors
  * without JavaScript, never sees the overlay.
  * ------------------------------------------------------------------------- */
+/* Shows which parts of an image are see-through. */
+.checkerboard {
+  background: repeating-conic-gradient(#2a2436 0% 25%, #1d1828 0% 50%) 0 0 / 1rem 1rem;
+}
+
 /* The video has bright streaks and no overlay, so the text carries its own contrast. */
 .on-video {
   text-shadow:

@@ -34,7 +34,7 @@ const sections = [
   {
     title: "What comes next",
     body: [
-      "PDF and document tools came first. Images, text, calculations, media, study and AI-assisted tools are planned. They will stay marked as coming soon until they actually work.",
+      "PDF and image tools came first. Text, calculations, media, study and AI-assisted tools are planned. They will stay marked as coming soon until they actually work.",
       "An AI tool may need a server. If so, that tool will explain what is sent and where, and will ask for your permission first.",
     ],
   },

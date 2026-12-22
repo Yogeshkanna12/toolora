@@ -1,7 +1,7 @@
 import { throwIfAborted, ToolError, yieldToBrowser } from "@/lib/errors";
 import type { TaskContext } from "@/lib/use-task";
 import type { PageSize } from "../types";
-import { readJpegInfo } from "../utils/jpeg";
+import { readJpegInfo } from "@/lib/jpeg";
 import { loadPdfLib, savePdf } from "../utils/pdf-lib";
 
 export type PageFormat = "a4" | "letter" | "fit";

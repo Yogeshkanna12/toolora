@@ -18,7 +18,7 @@ const instrumentSerif = Instrument_Serif({
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: `${siteConfig.name}: free everyday tools for documents and PDFs`,
+    default: `${siteConfig.name}: free everyday tools for PDFs, documents and images`,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,

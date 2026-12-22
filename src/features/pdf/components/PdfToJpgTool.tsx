@@ -1,7 +1,7 @@
 "use client";
 
 import { Download } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { DownloadResult } from "@/components/tools/DownloadResult";
 import { FileDropzone } from "@/components/tools/FileDropzone";
 import { FilePreview } from "@/components/tools/FilePreview";
@@ -11,10 +11,10 @@ import { Button } from "@/components/ui/Button";
 import { OptionGroup } from "@/components/ui/OptionGroup";
 import { baseName, downloadBlob } from "@/lib/download";
 import { formatSize } from "@/lib/format-size";
+import { useObjectUrl } from "@/lib/use-object-url";
 import { useTask } from "@/lib/use-task";
 import { JPG_QUALITY, pdfToJpg, type JpgQuality, type PageImage } from "../converters/pdf-to-jpg";
-import type { OutputFile } from "../types";
-import { zipFiles } from "../utils/zip";
+import { zipFiles, type OutputFile } from "@/lib/zip";
 import { allPages, PageRangeInput, PageSelector } from "./PageSelector";
 import { usePdfDocument } from "./use-pdf-document";
 
@@ -106,13 +106,7 @@ export function PdfToJpgTool() {
 }
 
 function ResultImage({ image }: { image: PageImage }) {
-  const [url, setUrl] = useState<string>();
-  useEffect(() => {
-    const next = URL.createObjectURL(image.blob);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the URL has to be created and revoked together
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
-  }, [image.blob]);
+  const url = useObjectUrl(image.blob);
   return (
     <div className="flex h-full flex-col rounded-card border border-line p-2">
       <div className="grid aspect-[3/4] place-items-center overflow-hidden rounded-control bg-background">

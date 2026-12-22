@@ -1,8 +1,9 @@
 import type { PDFDocument, PDFObject, PDFRawStream, PDFRef } from "pdf-lib";
 import { LIMITS } from "@/lib/constants";
-import { readJpegInfo } from "../utils/jpeg";
-import { canvasToBlob, releaseCanvas } from "../utils/pdfjs";
-import { inflate, undoPngPredictor } from "./streams";
+import { readJpegInfo } from "@/lib/jpeg";
+import { canvasToBlob, releaseCanvas } from "@/lib/canvas";
+import { inflate } from "@/lib/zlib";
+import { undoPngPredictor } from "./streams";
 
 export type CompressionLevel = "light" | "balanced" | "strong";
 

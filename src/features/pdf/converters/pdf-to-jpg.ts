@@ -1,8 +1,9 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { throwIfAborted } from "@/lib/errors";
 import type { TaskContext } from "@/lib/use-task";
-import type { OutputFile } from "../types";
-import { canvasToBlob, releaseCanvas, renderPage } from "../utils/pdfjs";
+import type { OutputFile } from "@/lib/zip";
+import { canvasToBlob, releaseCanvas } from "@/lib/canvas";
+import { renderPage } from "../utils/pdfjs";
 
 export type JpgQuality = "standard" | "high" | "maximum";
 

@@ -6,7 +6,10 @@ export type ToolId =
   | "merge-split-pdf"
   | "compress-pdf"
   | "word-to-pdf"
-  | "pdf-to-word";
+  | "pdf-to-word"
+  | "compress-image"
+  | "resize-image"
+  | "convert-image";
 
 /**
  * Everything the dashboard, search, navigation and sitemap need to know about
@@ -41,8 +44,8 @@ export const tools: Tool[] = [
     to: "PDF",
     keywords: ["jpeg", "image", "photo", "picture", "scan", "convert", "combine images"],
     addedAt: "2026-12-22",
-    featured: false,
-    related: ["pdf-to-jpg", "merge-split-pdf", "compress-pdf"],
+    featured: true,
+    related: ["pdf-to-jpg", "compress-image", "compress-pdf"],
   },
   {
     id: "pdf-to-jpg",
@@ -109,6 +112,45 @@ export const tools: Tool[] = [
     featured: false,
     related: ["word-to-pdf", "merge-split-pdf", "pdf-to-jpg"],
   },
+  {
+    id: "compress-image",
+    name: "Image Compressor",
+    description: "Shrink JPG, PNG and WebP images, or hit an exact size limit.",
+    category: "image",
+    href: "/tools/image/compress-image",
+    from: "Image",
+    to: "Smaller",
+    keywords: ["reduce", "size", "photo", "picture", "smaller", "jpg", "jpeg", "png", "webp", "kb", "mb", "limit", "optimize"],
+    addedAt: "2026-12-22",
+    featured: true,
+    related: ["resize-image", "convert-image", "jpg-to-pdf"],
+  },
+  {
+    id: "resize-image",
+    name: "Image Resizer",
+    description: "Change image dimensions for forms, sites and social posts.",
+    category: "image",
+    href: "/tools/image/resize-image",
+    from: "Image",
+    to: "New size",
+    keywords: ["resize", "dimensions", "crop", "scale", "photo", "picture", "pixels", "width", "height", "instagram", "square", "enlarge", "jpg", "png", "webp"],
+    addedAt: "2026-12-22",
+    featured: true,
+    related: ["compress-image", "convert-image", "jpg-to-pdf"],
+  },
+  {
+    id: "convert-image",
+    name: "Image Converter",
+    description: "Switch pictures between JPG, PNG and WebP.",
+    category: "image",
+    href: "/tools/image/convert-image",
+    from: "Image",
+    to: "JPG, PNG, WebP",
+    keywords: ["convert", "format", "change", "photo", "picture", "jpeg", "png to jpg", "webp to jpg", "jpg to png", "webp to png", "jpg to webp", "png to webp"],
+    addedAt: "2026-12-22",
+    featured: false,
+    related: ["compress-image", "resize-image", "pdf-to-jpg"],
+  },
 ];
 
 export function getTool(id: ToolId): Tool {
@@ -120,5 +162,5 @@ export function getTool(id: ToolId): Tool {
 export const toolsByCategory = (id: CategoryId) =>
   tools.filter((tool) => tool.category === id);
 
-/** Newest first; ties keep the order above. */
-export const recentTools = [...tools].sort((a, b) => b.addedAt.localeCompare(a.addedAt));
+/** Newest first. Tools are added at the end of the list, so that settles ties. */
+export const recentTools = [...tools].reverse().sort((a, b) => b.addedAt.localeCompare(a.addedAt));

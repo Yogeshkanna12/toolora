@@ -11,7 +11,7 @@ import { LIMITS } from "@/lib/constants";
 import { formatSize } from "@/lib/format-size";
 import { useTask } from "@/lib/use-task";
 import { mergePdfs } from "../merger/merge";
-import { IconButton } from "./IconButton";
+import { IconButton } from "@/components/ui/IconButton";
 import { PdfPreview } from "./PdfPreview";
 import { SortableList } from "./SortableList";
 

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { tools } from "../src/config/tools";
 import { addFiles } from "./helpers";
 
-const routes = ["/", "/tools", "/tools/pdf", ...tools.map((tool) => tool.href), "/about", "/contact"];
+const routes = ["/", "/tools", "/tools/pdf", "/tools/image", ...tools.map((tool) => tool.href), "/about", "/contact"];
 
 test("no page overflows sideways at any supported width", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("intro-seen", "1"));
@@ -18,8 +18,8 @@ test("no page overflows sideways at any supported width", async ({ page }) => {
 
 test("tool workspaces fit a 320px screen", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const [path, files] of [["jpg-to-pdf", ["landscape.jpg", "portrait.jpg"]], ["merge-split-pdf", ["ten-pages.pdf", "letter-3.pdf"]], ["pdf-to-jpg", ["ten-pages.pdf"]], ["compress-pdf", ["article.pdf"]]] as const) {
-    await page.goto(`/tools/pdf/${path}`);
+  for (const [path, files] of [["pdf/jpg-to-pdf", ["landscape.jpg", "portrait.jpg"]], ["pdf/merge-split-pdf", ["ten-pages.pdf", "letter-3.pdf"]], ["pdf/pdf-to-jpg", ["ten-pages.pdf"]], ["pdf/compress-pdf", ["article.pdf"]], ["image/resize-image", ["landscape.jpg", "logo.png"]], ["image/compress-image", ["photo.png"]]] as const) {
+    await page.goto(`/tools/${path}`);
     await addFiles(page, ...files);
     await page.getByRole("complementary", { name: "Settings" }).waitFor();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -105,7 +105,7 @@ test("search works from the keyboard", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/compress-pdf$/);
   await page.keyboard.press("Control+k");
-  await box.fill("reduce image size");
+  await box.fill("resume builder");
   await expect(page.getByRole("option").first()).toContainText("Coming soon");
   await page.keyboard.press("Enter");
   await expect(box).toBeVisible();

@@ -1,9 +1,13 @@
 import Link from "next/link";
+import { categories } from "@/config/categories";
 import { siteConfig } from "@/config/site";
-import { tools } from "@/config/tools";
+import { toolsByCategory } from "@/config/tools";
 
 const columns = [
-  { title: "PDF & Documents", links: tools.map((tool) => ({ label: tool.name, href: tool.href })) },
+  ...categories.filter((category) => category.href).map((category) => ({
+    title: category.name,
+    links: toolsByCategory(category.id).map((tool) => ({ label: tool.name, href: tool.href })),
+  })),
   {
     title: "Platform",
     links: [
@@ -19,8 +23,8 @@ const columns = [
 export function Footer() {
   return (
     <footer className="border-t border-line bg-surface">
-      <div className="container-page grid gap-12 py-16 md:grid-cols-[1.6fr_1fr_1fr]">
-        <div>
+      <div className="container-page grid gap-12 py-16 sm:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <div className="sm:col-span-3 lg:col-span-1">
           <p className="font-display text-4xl tracking-tight">{siteConfig.name}</p>
           <p className="mt-4 max-w-xs leading-relaxed text-muted">{siteConfig.tagline}</p>
         </div>

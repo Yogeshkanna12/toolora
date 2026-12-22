@@ -3,7 +3,8 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { releaseCanvas, renderPage } from "../utils/pdfjs";
+import { releaseCanvas } from "@/lib/canvas";
+import { renderPage } from "../utils/pdfjs";
 
 interface Props {
   document: PDFDocumentProxy;

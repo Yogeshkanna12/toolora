@@ -94,3 +94,19 @@ P=lambda t,s='Normal':Paragraph(t,ss[s])
 story=[P('A Study of Meetings','Title'),FrameBreak(),NextPageTemplate('b')]+[P(LOREM) for _ in range(12)]+[PageBreak(),P('Results','Heading1'),P('This section has <b>bold words</b> and <i>italic words</i> inside a normal paragraph that is long enough to wrap over more than one line of the page. '+LOREM),P('Sub section','Heading2')]
 story+=[ListFlowable([ListItem(P('Alpha item')),ListItem(P('Beta item'))],bulletType='bullet',start='•'),Spacer(1,12),Table([['Name','Score','City'],['Ann','91','Paris'],['Bob','78','Lagos'],['Cy','85','Lima']],colWidths=[120,80,120]),Spacer(1,20),P(LOREM)]
 doc.build(story)
+# ---- images
+def gps(name,w,h):
+    im=photo(w,h,'GEO').transpose(Image.ROTATE_90)
+    e=Image.Exif(); e[0x112]=6; e[0x10f]='SecretCam'; e.get_ifd(0x8825).update({1:'N',2:(1.0,17.0,0.0),3:'E',4:(103.0,51.0,0.0)})
+    im.save(name,quality=95,exif=e)
+gps('geotagged.jpg',900,1200)
+photo(700,500,'PNG',noise=3).save('photo.png')
+logo=Image.new('RGBA',(1600,800),(0,0,0,0)); d=ImageDraw.Draw(logo)
+d.ellipse([80,80,720,720],fill=(123,57,252,255)); d.rounded_rectangle([800,200,1520,600],60,fill=(255,180,0,255)); d.rectangle([900,300,1400,500],fill=(20,20,20,128))
+logo=logo.resize((800,400),Image.LANCZOS); logo.save('logo.png'); logo.save('logo.webp',lossless=True)
+photo(800,600,'WEBP').save('photo.webp',quality=95)
+frames=[Image.new('RGB',(60,60),c) for c in ('red','blue')]
+frames[0].save('animated.webp',save_all=True,append_images=frames[1:],duration=200); frames[0].save('animated.png',save_all=True,append_images=frames[1:],duration=200)
+Image.new('1',(30000,30000)).save('huge.png')
+open('iphone.heic','wb').write(b'\0\0\0\x18ftypheic'+b'\0'*40)
+Image.new('L',(300,200),90).save('grey.png')

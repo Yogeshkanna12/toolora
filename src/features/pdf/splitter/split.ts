@@ -1,7 +1,7 @@
 import type { PDFDocument } from "pdf-lib";
 import { throwIfAborted } from "@/lib/errors";
 import type { TaskContext } from "@/lib/use-task";
-import type { OutputFile } from "../types";
+import type { OutputFile } from "@/lib/zip";
 import { formatPageRanges } from "../utils/page-ranges";
 import { loadEditablePdf, loadPdfLib, savePdf } from "../utils/pdf-lib";
 

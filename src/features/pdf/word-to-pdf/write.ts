@@ -1,5 +1,5 @@
 import type { PDFDocument, PDFFont, PDFImage, PDFPage } from "pdf-lib";
-import { canvasToBlob, releaseCanvas } from "../utils/pdfjs";
+import { canvasToBlob, releaseCanvas } from "@/lib/canvas";
 import { loadPdfLib } from "../utils/pdf-lib";
 import type { Colour, Item } from "./extract";
 import { withPaddedSubsets, type Face } from "./fonts";

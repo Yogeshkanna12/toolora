@@ -1,5 +1,5 @@
 import {
-  Combine, FileImage, FilePenLine, FileText, Images, Shrink, type LucideIcon,
+  Combine, FileImage, ImageDown, ImageUpscale, Replace, FilePenLine, FileText, Images, Shrink, type LucideIcon,
 } from "lucide-react";
 import {
   Calculator, Clapperboard, FileStack, GraduationCap, ImageIcon, PenLine, Sparkles,
@@ -14,6 +14,9 @@ const toolIcons: Record<ToolId, LucideIcon> = {
   "compress-pdf": Shrink,
   "word-to-pdf": FileText,
   "pdf-to-word": FilePenLine,
+  "compress-image": ImageDown,
+  "resize-image": ImageUpscale,
+  "convert-image": Replace,
 };
 
 const categoryIcons: Record<CategoryId, LucideIcon> = {

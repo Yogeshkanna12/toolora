@@ -1,7 +1,8 @@
 import { LIMITS } from "./constants";
 import { formatSize } from "./format-size";
+import { sniffImage } from "./image-info";
 
-export type FileKind = "pdf" | "jpg" | "docx";
+export type FileKind = "pdf" | "jpg" | "image" | "docx";
 
 interface KindRule {
   label: string;
@@ -13,6 +14,12 @@ interface KindRule {
 export const FILE_KINDS: Record<FileKind, KindRule> = {
   pdf: { label: "PDF", extensions: [".pdf"], mimeTypes: ["application/pdf", "application/x-pdf"], maxBytes: LIMITS.pdfBytes },
   jpg: { label: "JPG", extensions: [".jpg", ".jpeg"], mimeTypes: ["image/jpeg", "image/jpg", "image/pjpeg"], maxBytes: LIMITS.imageBytes },
+  image: {
+    label: "JPG, PNG or WebP",
+    extensions: [".jpg", ".jpeg", ".png", ".webp"],
+    mimeTypes: ["image/jpeg", "image/jpg", "image/pjpeg", "image/png", "image/webp"],
+    maxBytes: LIMITS.imageBytes,
+  },
   docx: {
     label: "DOCX",
     extensions: [".docx"],
@@ -40,6 +47,9 @@ export async function validateFile(file: File, kind: FileKind): Promise<string |
   if (kind === "docx" && name.endsWith(".doc")) {
     return "Older .doc files are not supported. Open it in Word, Google Docs or LibreOffice and save it as .docx.";
   }
+  if (kind === "image" && /\.hei[cf]$/.test(name)) {
+    return "HEIC photos are not supported yet. On an iPhone, share the photo as JPG, or set Camera, Formats to Most Compatible.";
+  }
   const extensionOk = rule.extensions.some((extension) => name.endsWith(extension));
   // Some systems report no type, or a generic one, for perfectly good files.
   const mimeOk = rule.mimeTypes.includes(file.type) || file.type === "" || file.type === "application/octet-stream";
@@ -58,8 +68,11 @@ export async function validateFile(file: File, kind: FileKind): Promise<string |
   if (kind === "pdf" && !latin1(head).includes("%PDF-")) {
     return "This file is named .pdf, but its contents are not a PDF. It may be damaged.";
   }
-  if (kind === "jpg" && !(head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff)) {
+  if (kind === "jpg" && sniffImage(head) !== "jpg") {
     return "This file is named .jpg, but its contents are not a JPG image. It may be damaged or in another format.";
+  }
+  if (kind === "image" && !sniffImage(head)) {
+    return "This file has an image name, but its contents are not a JPG, PNG or WebP image. It may be damaged.";
   }
   if (kind === "docx") return validateDocx(file, head);
   return null;

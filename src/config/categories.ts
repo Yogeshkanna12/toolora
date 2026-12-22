@@ -30,20 +30,10 @@ export const categories: Category[] = [
   {
     id: "image",
     name: "Image & Photos",
-    shortName: "Images",
-    description: "Resize, compress and convert pictures without losing the detail.",
-    planned: [
-      {
-        name: "Image Compressor",
-        description: "Reduce the file size of JPG, PNG and WebP images.",
-        keywords: ["reduce", "size", "shrink", "photo", "picture", "smaller"],
-      },
-      {
-        name: "Image Resizer",
-        description: "Change image dimensions for forms, sites and social posts.",
-        keywords: ["dimensions", "crop", "scale", "photo", "picture"],
-      },
-    ],
+    shortName: "image",
+    description: "Resize, compress and convert pictures for forms, sites and messages.",
+    href: "/tools/image",
+    planned: [],
   },
   {
     id: "text",
