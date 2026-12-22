@@ -5,7 +5,7 @@
  * the navigation, metadata and the footer.
  */
 export const siteConfig = {
-  name: "Everyday",
+  name: "Toolora",
   tagline: "One platform. Every everyday task. Completely free.",
   description:
     "Free everyday tools for documents and PDFs. Convert, merge, split and compress files in your browser, with no sign-up, no ads and no uploads.",

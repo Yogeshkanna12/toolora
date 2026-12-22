@@ -1,7 +1,7 @@
-# Everyday
+# Toolora
 
 Free everyday tools that run in the browser. No accounts, ads or uploads.
-"Everyday" is a working title: change it once in `src/config/site.ts`.
+The name is set once, in `src/config/site.ts`.
 
 ## Run it
 
