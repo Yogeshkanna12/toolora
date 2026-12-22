@@ -38,6 +38,11 @@ test("search understands names, tasks and categories", () => {
   expect(first("Calculate attendance")).toBe("Attendance Calculator");
   expect(first("Convert Word document")).toBe("Word to PDF");
   expect(first("combine pdf files")).toBe("Merge & Split PDF");
+  expect(first("summarize text")).toBe("AI Text Summarizer");
+  expect(first("write an email")).toBe("AI Writing Assistant");
+  expect(first("translate to spanish")).toBe("AI Translator");
+  expect(first("grammar check")).toBe("Grammar & Proofreading");
+  expect(first("explain")).toBe("AI Explain & Learn");
   expect(searchTools("photos").length).toBeGreaterThan(1);
   expect(searchTools("zzzz")).toEqual([]);
   expect(searchTools("  ")).toEqual([]);

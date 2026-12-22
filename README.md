@@ -5,7 +5,7 @@ The name is set once, in `src/config/site.ts`.
 
 ## Run it
 
-Node 22.13 or newer. The download is about 385 MB, because the AI models are part of the repository.
+Node 22.13 or newer. The download is about 1.4 GB, because the AI models are part of the repository.
 
 ```bash
 npm install
@@ -21,6 +21,7 @@ npm run build && npm start
 
 The tests open the real site in Chromium, convert real files and inspect the
 downloads. On a new machine run `npx playwright install chromium` once.
+The AI tests run real models, so run those one at a time: `npx playwright test ai- --workers=1`.
 `python3 tests/make_fixtures.py tests/fixtures` rebuilds the sample files.
 
 ## Settings
@@ -41,6 +42,7 @@ src/features/pdf/    One folder per converter, plus the tool interfaces
 src/features/image/  Compress, resize and convert, on one shared workspace
 src/features/photo/  AI photo tools
 src/features/video/  AI video tools
+src/features/assistant/  AI text tools
 src/lib/ai/          Runs the models in a background worker
 public/models/       The models, with their licences in LICENSES.md
 tests/           Browser and unit tests, sample files
@@ -59,7 +61,7 @@ changes the promise made on the site, so update the wording too.
 
 ## The AI tools
 
-Open-source models run in the visitor's browser with ONNX Runtime Web. There is
+Openly available models run in the visitor's browser. Photos and video use ONNX Runtime Web. There is
 no API, key or usage fee, and no photo or video is sent anywhere.
 
 | Tool | Models | First download |
@@ -81,6 +83,20 @@ after the first use, and checked against the hashes in `public/models/manifest.j
 - Models are split into 20 MB parts because some hosts refuse larger files. Check
   your host's limits on total size and bandwidth before launch.
 - `scripts/models/build.py` shows how each file was made from the original.
+
+### Text tools
+
+| Tool | Models | First download |
+| --- | --- | --- |
+| Text Summarizer, Writing, Explain | Gemma 3 1B (writes), Firefox Translations for other languages | 569 MB, once for all of them |
+| Proofreading | Harper (rules), plus Gemma for the thorough check | 8 MB quick, 569 MB thorough |
+| Translator | Firefox Translations | 15 to 38 MB per direction, two of them between two foreign languages |
+
+- `src/lib/ai/text/writer.ts` holds the one language model all tools share. It uses WebGPU where
+  there is one, otherwise the processor, and leaves memory 30 seconds after the last tool closes.
+- One new visitor of these tools downloads about 0.6 GB. **Check your host's bandwidth and total size limits before launch.**
+- Gemma has its own terms, see `public/models/LICENSES.md`. Its prohibited uses also apply to visitors, so keep the link in the interface.
+- To add a language, pack it with `scripts/models/build_text.py pairs` and add it to `src/lib/ai/text/languages.ts`. Have a speaker check it first.
 
 ## Add a tool
 
@@ -108,6 +124,12 @@ Remove the matching `planned` entry in `src/config/categories.ts`.
 - **Summarizer and Assistant** quote what was said instead of writing new text. They do not see the picture. Questions must be in English.
 - **Highlights** are ranked by speech, loudness and movement. The tool does not know what is funny or important to you.
 - **Video export** writes MP4 where the browser can encode H.264 and AAC, otherwise WebM. Videos can be up to 1 GB and 60 minutes.
+- **Text Summarizer, Writing, Proofreading and Explain** use a small language model. It writes well but knows little, and can be wrong. Names and numbers that are not in the visitor's text are pointed out where a text was given.
+- **Explain** asks the model the same thing five times and holds back when the answers differ. That catches most invented subjects, not every wrong detail. It works in English only.
+- **Proofreading** is for English. It misses some mistakes (it repaired 19 of our 25 test sentences) and keeps a sentence as it was when a correction would change its meaning.
+- **Long texts** are summarised from their most informative sentences, so a side remark can be left out.
+- **Translator** has twelve languages. Between two that are not English it goes through English, which loses some nuance.
+- **WebGPU** for the text tools could not be tested on the build machine. If it fails, the processor takes over.
 - Password-protected PDFs and old `.doc` files are not supported.
 - Very large files are limited by the memory of the visitor's device.
 

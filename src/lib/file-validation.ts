@@ -2,7 +2,7 @@ import { LIMITS } from "./constants";
 import { formatSize } from "./format-size";
 import { sniffImage } from "./image-info";
 
-export type FileKind = "pdf" | "jpg" | "image" | "docx" | "video";
+export type FileKind = "pdf" | "jpg" | "image" | "docx" | "video" | "document";
 
 interface KindRule {
   label: string;
@@ -32,6 +32,12 @@ export const FILE_KINDS: Record<FileKind, KindRule> = {
     mimeTypes: ["video/mp4", "video/quicktime", "video/x-m4v", "video/webm", "video/x-matroska", "video/matroska"],
     maxBytes: LIMITS.videoBytes,
   },
+  document: {
+    label: "TXT, DOCX, PDF or Markdown",
+    extensions: [".txt", ".docx", ".pdf", ".md"],
+    mimeTypes: ["text/plain", "text/markdown", "text/x-markdown", "application/pdf", "application/x-pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+    maxBytes: LIMITS.documentBytes,
+  },
 };
 
 export const acceptAttribute = (kind: FileKind) =>
@@ -49,6 +55,10 @@ export interface RejectedFile {
 export async function validateFile(file: File, kind: FileKind): Promise<string | null> {
   const rule = FILE_KINDS[kind];
   const name = file.name.toLowerCase();
+  if (kind === "document" && file.size <= rule.maxBytes) {
+    if (name.endsWith(".pdf")) return validateFile(file, "pdf");
+    if (/\.docx?$/.test(name)) return validateFile(file, "docx");
+  }
   if (file.size === 0) return "This file is empty.";
   if (kind === "docx" && name.endsWith(".doc")) {
     return "Older .doc files are not supported. Open it in Word, Google Docs or LibreOffice and save it as .docx.";
@@ -84,6 +94,10 @@ export async function validateFile(file: File, kind: FileKind): Promise<string |
     return "This file has a video name, but its contents are not an MP4, MOV, WebM or MKV video. It may be damaged.";
   }
   if (kind === "docx") return validateDocx(file, head);
+  // UTF-16 text has zero bytes too, but starts with a mark that says so.
+  if (kind === "document" && head.includes(0) && !(head[0] === 0xff && head[1] === 0xfe) && !(head[0] === 0xfe && head[1] === 0xff)) {
+    return "This file has a text name, but its contents are not text. It may be damaged.";
+  }
   return null;
 }
 

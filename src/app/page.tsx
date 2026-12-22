@@ -83,7 +83,7 @@ export default function HomePage() {
           <div>
             <h2 id="new-heading" className={heading}>Recently added</h2>
             <p className="mt-5 max-w-sm leading-relaxed text-muted">
-              AI photo and video tools are here. They run on your own device, so your pictures and recordings stay with you.
+              AI tools for photos, videos and text are here. They run on your own device, so what you open or write stays with you.
             </p>
           </div>
           <ul className="divide-y divide-line border-y border-line">
@@ -105,7 +105,7 @@ export default function HomePage() {
         <h2 id="categories-heading" className={heading}>Explore categories</h2>
         <div className="mt-10 grid gap-4 md:grid-cols-2">
           {live.map((category) => (
-            <div key={category.id} className="flex flex-col rounded-panel bg-secondary p-7 md:p-8">
+            <div key={category.id} className="flex flex-col rounded-panel bg-secondary p-7 md:p-8 md:last-of-type:odd:col-span-2">
               <CategoryIcon id={category.id} className="size-10 text-accent" />
               <h3 className="mt-6 font-ui text-2xl font-semibold tracking-tight">{category.name}</h3>
               <p className="mt-2 leading-relaxed text-white/75">{category.description}</p>

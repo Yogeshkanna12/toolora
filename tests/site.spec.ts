@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { tools } from "../src/config/tools";
 import { addFiles } from "./helpers";
 
-const routes = ["/", "/tools", "/tools/pdf", "/tools/image", "/tools/ai-photo", "/tools/ai-video", ...tools.map((tool) => tool.href), "/about", "/contact"];
+const routes = ["/", "/tools", "/tools/pdf", "/tools/image", "/tools/ai-photo", "/tools/ai-video", "/tools/ai-assistant", ...tools.map((tool) => tool.href), "/about", "/contact"];
 
 test("no page overflows sideways at any supported width", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("intro-seen", "1"));

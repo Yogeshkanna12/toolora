@@ -19,7 +19,12 @@ export type ToolId =
   | "video-subtitles"
   | "video-highlights"
   | "remove-silence"
-  | "video-assistant";
+  | "video-assistant"
+  | "summarize-text"
+  | "writing-assistant"
+  | "translate-text"
+  | "proofread"
+  | "explain";
 
 /**
  * Everything the dashboard, search, navigation and sitemap need to know about
@@ -290,6 +295,71 @@ export const tools: Tool[] = [
     addedAt: "2026-12-22",
     featured: false,
     related: ["summarize-video", "video-subtitles", "video-highlights"],
+  },
+  {
+    id: "summarize-text",
+    name: "AI Text Summarizer",
+    description: "Get the main points and tasks from long text or a document.",
+    category: "ai-assistant",
+    href: "/tools/ai-assistant/summarize-text",
+    from: "Long text",
+    to: "Summary",
+    keywords: ["summary", "summarise", "summarize", "summariser", "shorten", "document", "article", "notes", "key points", "action items", "meeting", "minutes", "tldr", "pdf", "docx", "ai"],
+    addedAt: "2026-12-22",
+    featured: true,
+    related: ["translate-text", "explain", "proofread"],
+  },
+  {
+    id: "writing-assistant",
+    name: "AI Writing Assistant",
+    description: "Write emails and messages from notes, or change the tone of a text.",
+    category: "ai-assistant",
+    href: "/tools/ai-assistant/writing-assistant",
+    from: "Notes",
+    to: "Finished text",
+    keywords: ["write", "writer", "writing", "rewrite", "email", "letter", "message", "formal", "casual", "tone", "paraphrase", "announcement", "description", "shorten", "expand", "generate", "ai"],
+    addedAt: "2026-12-22",
+    featured: true,
+    related: ["proofread", "translate-text", "summarize-text"],
+  },
+  {
+    id: "translate-text",
+    name: "AI Translator",
+    description: "Translate text and documents between twelve languages.",
+    category: "ai-assistant",
+    href: "/tools/ai-assistant/translate-text",
+    from: "Any of 12",
+    to: "Any of 12",
+    keywords: ["translate", "translation", "translator", "language", "languages", "english", "spanish", "french", "german", "italian", "portuguese", "russian", "arabic", "hindi", "indonesian", "chinese", "japanese", "ai"],
+    addedAt: "2026-12-22",
+    featured: true,
+    related: ["writing-assistant", "summarize-text", "proofread"],
+  },
+  {
+    id: "proofread",
+    name: "Grammar & Proofreading",
+    description: "Correct grammar, spelling and punctuation, and see why.",
+    category: "ai-assistant",
+    href: "/tools/ai-assistant/proofread",
+    from: "Draft",
+    to: "Corrected",
+    keywords: ["grammar", "spelling", "spell check", "proofread", "proofreading", "punctuation", "correct", "corrector", "mistakes", "errors", "english", "essay", "ai"],
+    addedAt: "2026-12-22",
+    featured: false,
+    related: ["writing-assistant", "summarize-text", "explain"],
+  },
+  {
+    id: "explain",
+    name: "AI Explain & Learn",
+    description: "Understand a topic or a difficult text in simple words.",
+    category: "ai-assistant",
+    href: "/tools/ai-assistant/explain",
+    from: "Question",
+    to: "Explanation",
+    keywords: ["explain", "learn", "understand", "study", "student", "homework", "teach", "tutor", "simple", "definition", "meaning", "example", "step by step", "ai"],
+    addedAt: "2026-12-22",
+    featured: false,
+    related: ["summarize-text", "video-assistant", "translate-text"],
   },
 ];
 

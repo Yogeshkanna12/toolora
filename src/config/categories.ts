@@ -3,6 +3,7 @@ export type CategoryId =
   | "image"
   | "ai-photo"
   | "ai-video"
+  | "ai-assistant"
   | "text"
   | "math"
   | "media"
@@ -53,6 +54,14 @@ export const categories: Category[] = [
     planned: [],
   },
   {
+    id: "ai-assistant",
+    name: "AI Everyday Assistant",
+    shortName: "AI assistant",
+    description: "Summarise, write, translate, proofread and understand text, privately on your own device.",
+    href: "/tools/ai-assistant",
+    planned: [],
+  },
+  {
     id: "text",
     name: "Text & Writing",
     shortName: "Text",
@@ -62,11 +71,6 @@ export const categories: Category[] = [
         name: "Word Counter",
         description: "Count words, characters and reading time.",
         keywords: ["count", "characters", "letters", "essay"],
-      },
-      {
-        name: "Document Summariser",
-        description: "Turn long documents into short, readable summaries.",
-        keywords: ["summary", "summarize", "ai", "shorten"],
       },
     ],
   },

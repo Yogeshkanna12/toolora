@@ -5,6 +5,7 @@ import {
   AudioLines, Calculator, Captions, Clapperboard, Eraser, FileStack, GraduationCap, ImageIcon, ImagePlay, ListVideo,
   MessageCircleQuestionMark, PenLine, Scaling, ScanSearch, Scissors, Sparkles, Star, WandSparkles,
 } from "lucide-react";
+import { BotMessageSquare, Languages, Lightbulb, MailPlus, ScrollText, SpellCheck } from "lucide-react";
 import type { CategoryId } from "@/config/categories";
 import type { ToolId } from "@/config/tools";
 
@@ -28,6 +29,11 @@ const toolIcons: Record<ToolId, LucideIcon> = {
   "video-highlights": Star,
   "remove-silence": AudioLines,
   "video-assistant": MessageCircleQuestionMark,
+  "summarize-text": ScrollText,
+  "writing-assistant": MailPlus,
+  "translate-text": Languages,
+  proofread: SpellCheck,
+  explain: Lightbulb,
 };
 
 const categoryIcons: Record<CategoryId, LucideIcon> = {
@@ -35,6 +41,7 @@ const categoryIcons: Record<CategoryId, LucideIcon> = {
   image: ImageIcon,
   "ai-photo": WandSparkles,
   "ai-video": ScanSearch,
+  "ai-assistant": BotMessageSquare,
   text: PenLine,
   math: Calculator,
   media: Clapperboard,

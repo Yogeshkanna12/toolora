@@ -34,8 +34,8 @@ const sections = [
   {
     title: "What comes next",
     body: [
-      "PDF and image tools came first, followed by AI tools for photos and videos. Text, calculation, audio and study tools are planned. They will stay marked as coming soon until they actually work.",
-      "The AI tools use open-source models that run in your browser. If a future tool ever needs a server, it will explain what is sent and where, and will ask for your permission first.",
+      "PDF and image tools came first, followed by AI tools for photos, videos and text. Calculation, audio and study tools are planned. They will stay marked as coming soon until they actually work.",
+      "The AI tools use openly available models that run in your browser. If a future tool ever needs a server, it will explain what is sent and where, and will ask for your permission first.",
     ],
   },
 ];

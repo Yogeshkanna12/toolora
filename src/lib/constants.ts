@@ -14,6 +14,11 @@ export const LIMITS = {
   videoBytes: 1024 * MB,
   /** Speech is held in memory while it is processed. */
   videoSeconds: 60 * 60,
+  documentBytes: 25 * MB,
+  /** Characters the text tools take at once, about 40,000 words. */
+  textCharacters: 250_000,
+  /** Checking or explaining goes sentence by sentence, so it is limited by patience. */
+  proofreadCharacters: 20_000,
   maxMergeFiles: 50,
   /** Canvas area that current mobile browsers can still allocate. */
   canvasPixels: 16_000_000,

@@ -256,4 +256,69 @@ export const toolContent: Record<ToolId, ToolContent> = {
       { title: "Check the source", body: "Every answer shows the words it came from. Press the time to hear them." },
     ],
   },
+  "summarize-text": {
+    seoTitle: "Summarize text and documents with AI, free",
+    seoDescription:
+      "Summarise articles, reports and meeting notes with AI that runs in your browser. Opens TXT, DOCX and PDF. No sign-up, no limits and no uploads.",
+    intro:
+      "Turn a long text into a short one. Key points and tasks are quoted word for word, so you can trust and check them.",
+    steps: [
+      { title: "Add your text", body: "Paste it, or open a TXT, DOCX, PDF or Markdown file." },
+      { title: "Choose a length", body: "A sentence or two, one paragraph, or notes with headings." },
+      { title: "Summarise", body: "Quotes appear at once. The AI then writes the summary. Its first use downloads the model." },
+      { title: "Check and save", body: "Figures and names that are not in your text are pointed out. Copy the result or save it." },
+    ],
+  },
+  "writing-assistant": {
+    seoTitle: "AI writing assistant for emails and messages, free",
+    seoDescription:
+      "Write emails, messages and announcements from notes, or make a text clearer, shorter or more formal, with AI in your browser. No sign-up and no uploads.",
+    intro:
+      "Write the facts in any order and get a finished email or message. Or paste a text and change how it sounds.",
+    steps: [
+      { title: "Choose what to do", body: "Write from notes, or make a text clearer, shorter, longer, more formal or more casual." },
+      { title: "Give it the facts", body: "Names, dates and amounts should be in your notes. The AI does not know them." },
+      { title: "Compare versions", body: "Ask for another version if the first does not sound like you." },
+      { title: "Edit and use it", body: "Change anything in the result, then copy it or save it." },
+    ],
+  },
+  "translate-text": {
+    seoTitle: "Translate text privately in your browser, free",
+    seoDescription:
+      "Translate text and documents between 12 languages with AI that runs on your own device. Free, no sign-up, and your text is never uploaded.",
+    intro:
+      "Translate letters, messages and documents without sending them to anyone. Twelve languages, each tested in both directions.",
+    steps: [
+      { title: "Add your text", body: "Type or paste it, or open a TXT, DOCX, PDF or Markdown file." },
+      { title: "Choose the languages", body: "The language of your text is recognised for you. You can also set it yourself." },
+      { title: "Translate", body: "Each new language downloads a small model once, between 14 and 38 MB." },
+      { title: "Copy or save", body: "Paragraphs and lists keep their shape. Swap the languages to translate a reply." },
+    ],
+  },
+  proofread: {
+    seoTitle: "Free grammar and spelling checker, private",
+    seoDescription:
+      "Correct English grammar, spelling and punctuation in your browser, with a reason for each change. No sign-up, no limits on use and no uploads.",
+    intro:
+      "See your text and the corrected version side by side, with a reason for each change. Your style stays yours.",
+    steps: [
+      { title: "Add your text", body: "English, up to 20,000 characters. Paste it or open a document." },
+      { title: "Choose a check", body: "Quick uses rules and a dictionary. Thorough also has the AI read every sentence." },
+      { title: "Review the changes", body: "Keep your original sentence wherever you prefer it." },
+      { title: "Copy or save", body: "Take the corrected text with you." },
+    ],
+  },
+  explain: {
+    seoTitle: "Explain any topic or text simply with AI, free",
+    seoDescription:
+      "Understand a topic or a difficult text in simple words, with AI that runs in your browser and says when it is unsure. No sign-up and no uploads.",
+    intro:
+      "Ask about a topic or paste a difficult text. The AI explains it at your level, and tells you when it does not know.",
+    steps: [
+      { title: "Ask or paste", body: "Type a question, or paste the text you want to understand." },
+      { title: "Set the level", body: "For a child, a beginner or a student. As steps, with an example, or word by word." },
+      { title: "Read the answer", body: "The AI first tests how well it knows the topic, and warns you when it is unsure." },
+      { title: "Ask more", body: "Follow-up questions build on the answers above. Nothing is kept after you leave." },
+    ],
+  },
 };
