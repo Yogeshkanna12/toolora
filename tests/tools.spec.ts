@@ -281,6 +281,7 @@ test.describe("ZIP downloads survive a lost connection", () => {
 
   test("Split PDF", async ({ page }) => {
     await openTool(page, "/tools/pdf/merge-split-pdf#split");
+    await expect(page.getByRole("radio", { name: "Split a PDF" })).toBeChecked();
     await goOfflineOnceZipIsReady(page, () => addFiles(page, "ten-pages.pdf"));
     // The PDF code itself loads when a split starts, before any work: allow that, but nothing for the ZIP.
     await page.context().setOffline(false);

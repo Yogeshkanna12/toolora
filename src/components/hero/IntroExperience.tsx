@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { siteConfig } from "@/config/site";
 import { INTRO_SEEN_KEY } from "./intro-bootstrap";
 
@@ -28,7 +28,6 @@ export function IntroExperience() {
   const [leaving, setLeaving] = useState(false);
   const [mode, setMode] = useState<TitleMode>("pending");
   const [use3d, setUse3d] = useState(false);
-  const skipRef = useRef<HTMLButtonElement>(null);
 
   const leave = useCallback(() => {
     const root = document.documentElement;
@@ -55,7 +54,6 @@ export function IntroExperience() {
     setActive(true);
     setUse3d(canUse3d);
     if (!canUse3d) setMode("static");
-    skipRef.current?.focus({ preventScroll: true });
 
     const fallback = window.setTimeout(
       () => setMode((current) => (current === "pending" ? "static" : current)),
@@ -87,7 +85,7 @@ export function IntroExperience() {
   );
 
   return (
-    <div className="intro fixed inset-0 z-50 flex-col" role="dialog" aria-label={`Welcome to ${siteConfig.name}`}>
+    <div className="intro fixed inset-0 z-50 flex-col">
       {active && use3d && mode !== "static" && (
         <IntroScene text={siteConfig.name} leaving={leaving} onReady={onReady} onError={() => setMode("static")} />
       )}
@@ -96,16 +94,8 @@ export function IntroExperience() {
           {siteConfig.name}
         </p>
       )}
-      <div className="intro-chrome container-page relative mt-auto flex flex-col items-center gap-6 pb-12 text-center">
+      <div className="intro-chrome container-page relative mt-auto flex justify-center pb-[12vh] text-center">
         <p className="on-video max-w-md font-ui text-base font-medium text-balance sm:text-lg">{siteConfig.tagline}</p>
-        <button
-          ref={skipRef}
-          type="button"
-          onClick={leave}
-          className="min-h-11 rounded-control border border-white/25 bg-black/30 px-5 font-button text-sm backdrop-blur-md transition-colors hover:bg-black/50"
-        >
-          Skip Intro
-        </button>
       </div>
     </div>
   );

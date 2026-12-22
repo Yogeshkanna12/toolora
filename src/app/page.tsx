@@ -7,7 +7,6 @@ import { ToolGrid } from "@/components/tools/ToolGrid";
 import { CategoryIcon, ToolIcon } from "@/components/tools/ToolIcon";
 import { ToolSearch } from "@/components/tools/ToolSearch";
 import { Badge } from "@/components/ui/Badge";
-import { Faq } from "@/components/ui/Faq";
 import { categories, getCategory } from "@/config/categories";
 import { recentTools, tools, toolsByCategory } from "@/config/tools";
 import { siteConfig } from "@/config/site";
@@ -35,29 +34,6 @@ const privacyFacts = [
   "The site's security policy tells your browser to refuse connections to other servers, so a document cannot be sent to one.",
   "There are no analytics scripts, tracking cookies or accounts.",
   "Closing the page, or pressing Start over, discards the file.",
-];
-
-const faqs = [
-  {
-    question: "Is it really free?",
-    answer: "Yes. Every tool and every feature is free, with no usage plan or paid tier. If the project ever needs funding, it will look to sponsorships or grants rather than charging you or showing ads.",
-  },
-  {
-    question: "Do I need an account?",
-    answer: "No. There is no sign-up at all.",
-  },
-  {
-    question: "Do my files leave my device?",
-    answer: "No. Today's tools all run inside your browser. If a future tool ever needs a server, it will say so clearly and ask before anything is sent.",
-  },
-  {
-    question: "Is there a file size limit?",
-    answer: "PDFs can be up to 150 MB, and images and Word documents up to 50 MB each. The work happens on your device, so very large files are slower on older phones.",
-  },
-  {
-    question: "Which browsers work?",
-    answer: "Current versions of Chrome, Edge, Firefox and Safari, on computers, tablets and phones.",
-  },
 ];
 
 const heading = "display-heading text-[clamp(2.25rem,5vw,3.75rem)]";
@@ -161,18 +137,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="container-page pb-20 md:pb-28" aria-labelledby="why">
-        <h2 id="why" className={heading}>Why use {siteConfig.name}?</h2>
-        <div className="mt-10 grid gap-10 border-t border-line pt-10 md:grid-cols-3 md:gap-12">
-          {reasons.map((reason) => (
-            <div key={reason.title}>
-              <h3 className="font-display text-[1.75rem] leading-tight tracking-tight">{reason.title}</h3>
-              <p className="mt-3 leading-relaxed text-muted">{reason.body}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
       <section id="privacy" className="border-y border-line bg-surface" aria-labelledby="privacy-heading">
         <div className="container-page grid gap-12 py-20 md:py-24 lg:grid-cols-2 lg:gap-20">
           <div>
@@ -193,9 +157,16 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="container-page grid gap-10 py-20 md:py-28 lg:grid-cols-[1fr_1.7fr] lg:gap-16" aria-labelledby="faq">
-        <h2 id="faq" className={heading}>Questions, answered</h2>
-        <Faq items={faqs} />
+      <section className="container-page py-20 md:py-28" aria-labelledby="why">
+        <h2 id="why" className={heading}>Why use {siteConfig.name}?</h2>
+        <div className="mt-10 grid gap-10 border-t border-line pt-10 md:grid-cols-3 md:gap-12">
+          {reasons.map((reason) => (
+            <div key={reason.title}>
+              <h3 className="font-display text-[1.75rem] leading-tight tracking-tight">{reason.title}</h3>
+              <p className="mt-3 leading-relaxed text-muted">{reason.body}</p>
+            </div>
+          ))}
+        </div>
       </section>
     </>
   );

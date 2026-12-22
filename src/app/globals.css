@@ -158,7 +158,6 @@ html[data-intro="leaving"] .intro {
   transition: opacity 550ms ease;
 }
 
-/* Opacity only, so Skip Intro never moves under the pointer. */
 @keyframes appear {
   from {
     opacity: 0;

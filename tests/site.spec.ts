@@ -50,15 +50,23 @@ test("sitemap and robots are served", async ({ request }) => {
   expect(await (await request.get("/robots.txt")).text()).toContain("sitemap.xml");
 });
 
-test("the introduction plays once, can be skipped, and never blocks other pages", async ({ page }) => {
+test("the introduction has no skip button, plays once and hands over by itself", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Skip Intro" })).toBeVisible();
-  await page.getByRole("button", { name: "Skip Intro" }).click();
-  await expect(page.getByRole("link", { name: "Explore All Tools" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Skip Intro" })).toBeHidden();
+  await expect(page.locator(".intro")).toBeVisible();
+  await expect(page.getByRole("button", { name: /skip/i })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Explore All Tools" })).toBeVisible({ timeout: 14_000 });
+  await expect(page.locator(".intro")).toBeHidden();
   await page.reload();
-  await expect(page.getByRole("link", { name: "Explore All Tools" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Skip Intro" })).toBeHidden();
+  await expect(page.getByRole("link", { name: "Explore All Tools" })).toBeVisible({ timeout: 2_000 });
+  await expect(page.locator(".intro")).toBeHidden();
+});
+
+test("removed sections are gone from every page", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("intro-seen", "1"));
+  for (const route of routes) {
+    await page.goto(route);
+    await expect(page.getByRole("heading", { name: /good to know|^questions/i }), route).toHaveCount(0);
+  }
 });
 
 test("the introduction ends by itself", async ({ page }) => {
@@ -82,7 +90,7 @@ test("the site is usable without JavaScript", async ({ browser }) => {
   const page = await context.newPage();
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Explore All Tools" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Skip Intro" })).toBeHidden();
+  await expect(page.locator(".intro")).toBeHidden();
   await context.close();
 });
 

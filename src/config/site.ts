@@ -6,7 +6,7 @@
  */
 export const siteConfig = {
   name: "Toolora",
-  tagline: "One platform. Every everyday task. Completely free.",
+  tagline: "Everyday tools. Extraordinary simplicity.",
   description:
     "Free everyday tools for PDFs, documents and images. Convert, merge, compress and resize files in your browser, with no sign-up, no ads and no uploads.",
   url: (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, ""),
