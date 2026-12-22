@@ -1,0 +1,205 @@
+@import "tailwindcss";
+
+@theme {
+  /* Brand */
+  --color-primary: #7b39fc;
+  --color-primary-hover: #8b50fd;
+  --color-secondary: #2b2344;
+  --color-secondary-hover: #382e59;
+  /* A light tint of the primary, for purple text that must stay readable on dark. */
+  --color-accent: #bda1ff;
+
+  /* Surfaces */
+  --color-background: #0d0b13;
+  --color-surface: #171321;
+  --color-elevated: #211b30;
+
+  /* Text */
+  --color-foreground: #ffffff;
+  --color-muted: #aaa5b7;
+
+  --color-line: rgb(255 255 255 / 0.1);
+  --color-line-strong: rgb(255 255 255 / 0.2);
+
+  /* Feedback */
+  --color-success: #7ee2a8;
+  --color-warning: #f5c97a;
+  --color-danger: #ff9b9b;
+
+  /* Type */
+  --font-ui: var(--font-manrope), system-ui, sans-serif;
+  --font-button: var(--font-cabin), system-ui, sans-serif;
+  --font-display: var(--font-instrument-serif), Georgia, serif;
+  --font-body: var(--font-inter), system-ui, sans-serif;
+
+  /* Radii: controls, cards, large panels */
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-panel: 1.25rem;
+
+  --shadow-panel: 0 24px 60px -24px rgb(0 0 0 / 0.6);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-background);
+    color-scheme: dark;
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+  }
+
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-primary);
+    color: #fff;
+  }
+
+  button:not(:disabled),
+  summary,
+  label[for],
+  [role="option"] {
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@utility container-page {
+  width: 100%;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+}
+
+@utility display-heading {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+/* ---------------------------------------------------------------------------
+ * Introduction
+ *
+ * An inline script on the homepage sets <html data-intro="play"> before first
+ * paint for first-time visitors only. Everyone else, including visitors
+ * without JavaScript, never sees the overlay.
+ * ------------------------------------------------------------------------- */
+/* The video has bright streaks and no overlay, so the text carries its own contrast. */
+.on-video {
+  text-shadow:
+    0 0 2px rgb(13 11 19 / 0.9),
+    0 0 10px rgb(13 11 19 / 0.8),
+    0 0 28px rgb(13 11 19 / 0.7);
+}
+
+.intro {
+  display: none;
+}
+
+html[data-intro="play"] .intro,
+html[data-intro="leaving"] .intro {
+  display: flex;
+}
+
+html[data-intro="play"] {
+  overflow: hidden;
+}
+
+.after-intro {
+  transition:
+    opacity 900ms 450ms var(--ease-out-soft),
+    transform 1100ms 450ms var(--ease-out-soft),
+    visibility 0s;
+}
+
+html[data-intro="play"] .after-intro {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(1.5rem);
+}
+
+.intro-chrome {
+  animation: appear 900ms 200ms var(--ease-out-soft) both;
+}
+
+.intro-title-static {
+  animation: rise 1200ms var(--ease-out-soft) both;
+}
+
+html[data-intro="leaving"] .intro {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 550ms ease;
+}
+
+/* Opacity only, so Skip Intro never moves under the pointer. */
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+/* Shown behind the hero until the video plays, and in its place if it cannot. */
+.hero-fallback {
+  background:
+    radial-gradient(60rem 40rem at 78% 12%, rgb(123 57 252 / 0.42), transparent 65%),
+    radial-gradient(50rem 36rem at 8% 95%, rgb(75 45 150 / 0.45), transparent 65%),
+    var(--color-background);
+}
+
+@keyframes indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(350%);
+  }
+}
+
+.animate-indeterminate {
+  animation: indeterminate 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
