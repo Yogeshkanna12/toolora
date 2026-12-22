@@ -3,15 +3,20 @@
 Every model runs in the visitor's browser. They were made smaller with
 `scripts/models/build.py` (weights stored as 8-bit numbers) and split into parts
 of 20 MB. Nothing else about them was changed, except that the two Real-ESRGAN
-networks combine the authors' "general" and "denoise" weights as the authors describe.
+networks combine the authors' "general" and "denoise" weights as the authors describe,
+and that LaMa's Fourier transform is written as an equal matrix product.
 
 | Files | Model | Used for | Licence | Source |
 | --- | --- | --- | --- | --- |
 | `cutout-*` | IS-Net general use (DIS), Xuebin Qin et al. | Background Remover | Apache-2.0 | github.com/xuebinqin/DIS, ONNX from github.com/danielgatis/rembg releases |
 | `body-*` | U-2-Net human segmentation, Xuebin Qin et al. | Background Remover, photos of people | Apache-2.0 | github.com/xuebinqin/U-2-Net, ONNX from github.com/danielgatis/rembg releases |
 | `people-*` | YOLOX-nano, Megvii | Background Remover, telling whether there is a person | Apache-2.0 | github.com/Megvii-BaseDetection/YOLOX releases |
-| `clean-*`, `upscale-*` | Real-ESRGAN `realesr-general-x4v3`, Xintao Wang et al. | Enhancer, Restoration, Upscaler | BSD-3-Clause | github.com/xinntao/Real-ESRGAN releases |
-| `eraser-*` | MI-GAN 512, Picsart AI Research | Object Remover, Restoration | MIT | github.com/Picsart-AI-Research/MI-GAN |
+| `damage-*` | Scratch detection from "Bringing Old Photos Back to Life", Microsoft | Restoration, finding cracks and spots | MIT | github.com/microsoft/Bringing-Old-Photos-Back-to-Life releases |
+| `repair-*` | LaMa (big-lama), Samsung Research, Roman Suvorov et al. | Restoration, rebuilding damaged parts | Apache-2.0 | github.com/advimman/lama, weights from github.com/Sanster/models releases |
+| `grain-*` | SCUNet `color_real_psnr`, Kai Zhang et al. | Restoration, reducing grain | Apache-2.0 | github.com/cszn/SCUNet, weights from github.com/cszn/KAIR releases |
+| `faces-*` | YuNet, Shiqi Yu et al. | Restoration, finding faces so that they are treated with care | BSD-3-Clause | github.com/ShiqiYu/libfacedetection.train |
+| `clean-*`, `upscale-*` | Real-ESRGAN `realesr-general-x4v3`, Xintao Wang et al. | Enhancer, Restoration (sharpness), Upscaler | BSD-3-Clause | github.com/xinntao/Real-ESRGAN releases |
+| `eraser-*` | MI-GAN 512, Picsart AI Research | Object Remover | MIT | github.com/Picsart-AI-Research/MI-GAN |
 | `speech-*` | Whisper base, OpenAI | Speech to text and translation | MIT | github.com/openai/whisper, ONNX from github.com/k2-fsa/sherpa-onnx releases |
 | `voice-*` | Silero VAD, Silero Team | Finding speech and pauses | MIT | github.com/snakers4/silero-vad |
 | `meaning-*` | all-MiniLM-L6-v2, sentence-transformers | Comparing sentences | Apache-2.0 | huggingface.co/sentence-transformers/all-MiniLM-L6-v2 |
@@ -24,6 +29,8 @@ written with Mediabunny (MPL-2.0, Vanilagy), used unmodified.
 ## Notices
 
 - Real-ESRGAN: Copyright (c) 2021, Xintao Wang. All rights reserved.
+- YuNet: Copyright (c) 2022-2026, Shiqi Yu. All rights reserved.
+- Bringing Old Photos Back to Life: Copyright (c) Microsoft Corporation.
 - Whisper: Copyright (c) 2022 OpenAI.
 - MI-GAN: Copyright (c) 2024 Picsart AI Research (PAIR).
 - Silero VAD: Copyright (c) 2020-present Silero Team.

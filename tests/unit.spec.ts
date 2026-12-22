@@ -7,6 +7,10 @@ import { formatPageRanges, parsePageRanges } from "../src/features/pdf/utils/pag
 import { matchFamily } from "../src/features/pdf/word-to-pdf/fonts";
 import { paginate } from "../src/features/pdf/word-to-pdf/paginate";
 import { blur, combine, refineMask, subjectColours } from "../src/features/photo/cutout-mask";
+import { pickDamage, spareLostFeatures } from "../src/features/photo/restore/damage";
+import { mixStrip, suggestNoise, type Settings, type Strips } from "../src/features/photo/restore/mix";
+import { mirror, pieceStarts } from "../src/features/photo/restore/pieces";
+import { measureTone } from "../src/features/photo/restore/tone";
 import { toCaptions, toSrt, toVtt } from "../src/features/video/captions";
 import { toSentences } from "../src/features/video/meaning";
 import { findSilences, keepOutside } from "../src/features/video/silence";
@@ -185,4 +189,86 @@ test("outline colours come from the subject, not from the old background", () =>
   const pixels = Uint8ClampedArray.from({ length: 60 * 20 * 4 }, (_, i) => (i % 4 === 3 ? 255 : Math.floor(i / 4) % 60 < 30 ? [200, 40, 40][i % 4] : [40, 220, 40][i % 4]));
   const colours = subjectColours(pixels, alpha, 60, 20);
   expect([...colours.slice(31 * 4, 31 * 4 + 4)]).toEqual([200, 40, 40, 255]);
+});
+
+/** A picture from a rule, in the shape the browser gives. */
+const picture = (width: number, height: number, colour: (x: number, y: number) => number[]) => {
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let i = 0; i < width * height; i++) data.set([...colour(i % width, Math.floor(i / width)), 255], i * 4);
+  return { data, width, height } as ImageData;
+};
+const ALL: Settings = { strength: 100, damage: 100, noise: 100, sharpness: 0, light: 0, evenness: 0, colour: 0, mono: false, keepTone: true };
+const mixed = (strips: Partial<Strips> & { original: Uint8ClampedArray }, tone: ReturnType<typeof measureTone>, settings: Partial<Settings>, width: number) => {
+  const { original } = strips;
+  const out = new Uint8ClampedArray(original.length);
+  mixStrip({ repaired: original, worked: original, quiet: original, sharp: original, faces: new Uint8ClampedArray(original.length), ...strips }, tone, { ...ALL, ...settings }, { y: 0, width, height: original.length / 4 / width }, out);
+  return out;
+};
+
+test("pieces cover a whole picture without gaps", () => {
+  for (const length of [40, 256, 257, 300, 1000, 1234]) {
+    const starts = pieceStarts(length, 256, 12);
+    expect(starts[0]).toBe(0);
+    if (length > 256) expect(starts.at(-1)).toBe(length - 256);
+    for (let i = 1; i < starts.length; i++) expect(starts[i] - starts[i - 1]).toBeLessThanOrEqual(256 - 24);
+  }
+  expect([-2, -1, 0, 4, 5, 6].map((at) => mirror(at, 5))).toEqual([2, 1, 0, 4, 3, 2]);
+});
+
+test("sepia is recognised and kept, and real colours are not mistaken for it", () => {
+  const sepia = picture(64, 64, (x, y) => { const v = 90 + ((x + y) % 64); return [v + 16, v, v - 22]; });
+  const tone = measureTone(sepia);
+  expect(tone.mono).toBe(true);
+  expect(measureTone(picture(64, 64, (x) => (x < 32 ? [200, 60, 60] : [60, 90, 200]))).mono).toBe(false);
+  // Muted colours, as in early colour photographs, are colours.
+  expect(measureTone(picture(64, 64, (x, y) => { const v = 60 + ((x + y) % 64); return x % 32 < 16 ? [v + 14, v, v - 18] : [v - 2, v + 4, v - 4]; })).mono).toBe(false);
+  const lit = mixed({ original: sepia.data }, tone, { mono: true, light: 100, colour: 100 }, 64);
+  const spread = (data: Uint8ClampedArray) => { const reds = data.filter((_, i) => i % 4 === 0); return Math.max(...reds) - Math.min(...reds); };
+  expect(spread(lit)).toBeGreaterThan(spread(sepia.data) * 1.5);
+  expect(lit[2000 * 4] - lit[2000 * 4 + 2]).toBeGreaterThan(30); // Still brown
+  const grey = mixed({ original: sepia.data }, tone, { mono: true, keepTone: false }, 64);
+  expect(Math.abs(grey[2000 * 4] - grey[2000 * 4 + 2])).toBeLessThanOrEqual(1);
+  // A coloured stain is evened out without losing what lies under it.
+  const stained = picture(64, 64, (x, y) => { const v = 90 + ((x + y) % 64); return x === 5 && y < 9 ? [v + 40, v + 4, v - 70] : [v + 16, v, v - 22]; });
+  const clean = mixed({ original: stained.data }, measureTone(stained), { mono: true, colour: 100 }, 64);
+  expect(clean[5 * 4] - clean[5 * 4 + 2]).toBeLessThan(50);
+});
+
+test("settings at zero give back the original, and strength leaves the repair alone", () => {
+  const original = picture(32, 32, (x, y) => [(x * 7) % 256, (y * 5) % 256, 90]).data;
+  const other = original.map((value, i) => (i % 4 === 3 ? 255 : value + 30));
+  const tone = measureTone({ data: original, width: 32, height: 32 } as ImageData);
+  expect(mixed({ original, repaired: other, worked: other, quiet: original, sharp: other }, tone, { damage: 0, strength: 0, sharpness: 80, light: 90, colour: 90, evenness: 50 }, 32)).toEqual(original);
+  expect(mixed({ original, repaired: other, worked: other, quiet: original, sharp: other }, tone, { strength: 0 }, 32)).toEqual(other);
+  // Faces get half the sharpening.
+  const flat = picture(8, 8, (x) => [100 + x * 9, 60, 200 - x * 9]).data;
+  const crisp = flat.map((value, i) => (i % 4 === 3 ? 255 : value + 20));
+  const faces = new Uint8ClampedArray(flat.length).map((_, i) => (i % 4 === 3 && i < 4 * 8 ? 255 : 0));
+  const out = mixed({ original: flat, sharp: crisp, faces }, measureTone({ data: flat, width: 8, height: 8 } as ImageData), { sharpness: 100 }, 8);
+  expect([out[0] - flat[0], out[4 * 40] - flat[4 * 40]]).toEqual([10, 20]);
+});
+
+test("noise reduction is suggested from the grain that is there", () => {
+  const flat = picture(64, 64, () => [120, 120, 120]).data;
+  const grainy = (amount: number) => flat.map((value, i) => (i % 4 === 3 ? 255 : value + (Math.floor(i / 4) % 7 < 4 ? amount : -amount)));
+  expect(suggestNoise(flat, flat)).toBe(20);
+  expect(suggestNoise(grainy(3), flat)).toBeGreaterThan(suggestNoise(grainy(1), flat));
+  expect(suggestNoise(grainy(30), flat)).toBe(90);
+});
+
+test("an eye that is mostly gone is left as it was, a scratched one is repaired", () => {
+  const map = (covered: (x: number, y: number) => boolean) => ({ width: 200, height: 200, values: Uint8Array.from({ length: 40000 }, (_, i) => (covered(i % 200, Math.floor(i / 200)) ? 250 : 0)) });
+  const faces = [{ x: 0.2, y: 0.2, width: 0.6, height: 0.6, features: [{ x: 0.35, y: 0.4, radius: 0.06 }, { x: 0.65, y: 0.4, radius: 0.06 }, { x: 0.5, y: 0.7, radius: 0.08 }] }];
+  const gone = pickDamage(map((x, y) => Math.hypot(x - 70, y - 80) < 30), 0.6);
+  expect(gone[80 * 200 + 70]).toBe(1);
+  expect(spareLostFeatures(gone, 200, 200, faces)).toBe(1);
+  expect(gone[80 * 200 + 70]).toBe(0);
+  expect(gone[80 * 200 + 92]).toBe(1); // The skin beside it is still repaired
+  const scratched = pickDamage(map((_, y) => y === 80), 0.6);
+  expect(spareLostFeatures(scratched, 200, 200, faces)).toBe(0);
+  expect(scratched[80 * 200 + 70]).toBe(1);
+  expect(pickDamage(map(() => true), 0).some(Boolean)).toBe(false);
+  // Marks have a margin, except on a face.
+  const line = pickDamage(map((_, y) => y === 80), 0.6, faces);
+  expect([line[81 * 200 + 10], line[81 * 200 + 100], line[80 * 200 + 100]]).toEqual([1, 0, 1]);
 });

@@ -153,16 +153,16 @@ export const toolContent: Record<ToolId, ToolContent> = {
     ],
   },
   "restore-photo": {
-    seoTitle: "Restore old photos: repair scratches and fading, free",
+    seoTitle: "Restore old photos: repair cracks, scratches and fading, free",
     seoDescription:
-      "Repair scratches, grain and fading in scanned photographs with AI in your browser. You choose what is repaired. No sign-up and no uploads.",
+      "Repair cracks, scratches, grain and fading in old photographs with AI in your browser. Faces are never redrawn. No sign-up and no uploads.",
     intro:
-      "Scan an old photograph and repair scratches, grain and fading. You see every mark before it is repaired, and faces are never redrawn.",
+      "Repair cracks, spots, grain and fading in old photographs. The people in them stay who they are: no face is ever replaced or beautified, and no colours are invented.",
     steps: [
       { title: "Add a scan", body: "A flat, sharp scan gives the AI the most to work with." },
-      { title: "Check the marks", body: "Likely scratches are shown in pink. Paint over any that were missed and erase the ones that are not damage." },
-      { title: "Restore", body: "Marked areas are rebuilt from what surrounds them. Grain and fading are handled separately, and either can be switched off." },
-      { title: "Compare and download", body: "Keep your original too: a repair is a good guess, not a record." },
+      { title: "Restore, or check first", body: "The AI finds the damage by itself. If you like, look at the marks first, paint what it missed and erase what is not damage. The first run downloads up to 122 MB of AI models, which your browser keeps." },
+      { title: "Adjust", body: "Set repair, grain, sharpness, fading and colour while you compare. Every change can be undone." },
+      { title: "Download", body: "Save a PNG or JPG at the size of your scan. Keep your original too: a repair is a good guess, not a record." },
     ],
   },
   "remove-object": {

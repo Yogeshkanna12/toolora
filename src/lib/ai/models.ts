@@ -1,5 +1,5 @@
 /** Files in public/models. See public/models/LICENSES.md for where each one comes from. */
-export type ModelName = "cutout" | "body" | "people" | "clean" | "upscale" | "eraser" | "voice" | "speech-encoder" | "speech-decoder" | "meaning" | "reader";
+export type ModelName = "cutout" | "body" | "people" | "repair" | "damage" | "grain" | "faces" | "clean" | "upscale" | "eraser" | "voice" | "speech-encoder" | "speech-decoder" | "meaning" | "reader";
 
 interface Entry {
   bytes: number;

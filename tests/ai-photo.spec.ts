@@ -217,27 +217,142 @@ test("enhancer lifts a dark photo", async ({ page }) => {
   expect(distance(result, clean)).toBeLessThan(distance(await pixels(page, bytes), clean) * 0.6);
 });
 
-test("restoration finds scratches, lets you correct them and repairs them", async ({ page }) => {
+/** Moves a slider and gives the preview time to follow. */
+async function slide(page: Page, label: string, value: number) {
+  await page.getByLabel(label, { exact: true }).fill(String(value));
+  await page.waitForTimeout(900); // Longer than the pause that starts a new step to undo
+}
+
+/** A square of the restored preview, as one number for each colour. */
+const shown = (page: Page, x: number, y: number, size = 20) =>
+  page.getByRole("img", { name: /, restored$/ }).evaluate((view: HTMLCanvasElement, [px, py, side]) => {
+    const { data } = view.getContext("2d")!.getImageData(px, py, side, side);
+    return [0, 1, 2].map((c) => data.reduce((sum, value, i) => (i % 4 === c ? sum + value : sum), 0) / (side * side));
+  }, [x, y, size]);
+
+test("restoration finds damage, lets you correct it and repairs only that", async ({ page }) => {
   const { check } = await openTool(page, "/tools/ai-photo/restore-photo");
   const { clean, bytes } = await damaged(page, "scratch");
   await upload(page, "old.png", bytes);
-  await page.getByRole("switch", { name: /grain/ }).uncheck();
-  await page.getByRole("switch", { name: /fading/ }).uncheck();
+  await page.getByRole("button", { name: "Check the damage first" }).click();
   const marks = page.getByRole("application");
   const marked = () => marks.evaluate((view: HTMLCanvasElement) => view.getContext("2d")!.getImageData(0, 0, view.width, view.height).data.filter((value, i) => i % 4 === 3 && value > 0).length);
-  await expect.poll(marked).toBeGreaterThan(3 * 480 * 2);
+  await expect.poll(marked, SLOW).toBeGreaterThan(3 * 480 * 2);
+  expect(await marked()).toBeLessThan(640 * 480 * 0.08);
   // Clearing and undoing are the person's own corrections.
   await page.getByRole("button", { name: "Clear marks" }).click();
   expect(await marked()).toBe(0);
   await page.getByRole("button", { name: "Undo" }).click();
   expect(await marked()).toBeGreaterThan(3 * 480 * 2);
+
   await page.getByRole("button", { name: "Restore photo" }).click();
   await expect(page.getByRole("heading", { name: "Your restored photo is ready" })).toBeVisible(SLOW);
   await expect(page.getByText(/best guess/)).toBeVisible();
-  const result = await pixels(page, (await download(page, "Download PNG")).bytes);
+  // With everything else turned down, only the damage changes.
+  await slide(page, "Restoration strength", 0);
+  const file = await download(page, "Download PNG");
+  expect(file.name).toBe("old-restored.png");
+  const result = await pixels(page, file.bytes);
   const old = await pixels(page, bytes);
+  expect([result.width, result.height]).toEqual([640, 480]);
   expect(distance(result, clean)).toBeLessThan(distance(old, clean) * 0.35);
-  expect(distance(result, old, { x: 400, y: 20, w: 90, h: 100 })).toBeLessThan(0.5); // Undamaged areas stay as they were
+  expect(distance(result, old, { x: 400, y: 20, w: 90, h: 100 })).toBe(0);
+  // Without the repair as well, it is the original again, to the last bit.
+  await slide(page, "Scratch and damage removal", 0);
+  const same = await pixels(page, (await download(page, "Download PNG")).bytes);
+  expect(distance(same, old)).toBe(0);
+  check();
+});
+
+test("restoration removes grain, and every setting can be undone, redone and reset", async ({ page }) => {
+  const { check } = await openTool(page, "/tools/ai-photo/restore-photo");
+  const { clean, bytes } = await damaged(page, "noise");
+  await upload(page, "grainy.png", bytes);
+  await page.getByLabel("Damage detection").fill("0");
+  await page.getByRole("button", { name: "Restore photo" }).click();
+  await expect(page.getByRole("heading", { name: "Your restored photo is ready" })).toBeVisible(SLOW);
+  const noise = page.getByLabel("Noise reduction", { exact: true });
+  const suggested = Number(await noise.inputValue());
+  expect(suggested).toBeGreaterThan(60); // A lot of grain, so a lot of reduction
+  await slide(page, "Contrast and fading", 0);
+  await slide(page, "Colour correction", 0);
+  await slide(page, "Sharpness", 0);
+  await slide(page, "Noise reduction", 100);
+  const before = distance(await pixels(page, bytes), clean);
+  expect(distance(await pixels(page, (await download(page, "Download PNG")).bytes), clean)).toBeLessThan(before * 0.35);
+
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(noise).toHaveValue(String(suggested));
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(noise).toHaveValue("100");
+  await page.getByRole("button", { name: "Reset settings" }).click();
+  await expect(noise).toHaveValue(String(suggested));
+  await expect(page.getByLabel("Contrast and fading")).not.toHaveValue("0");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(noise).toHaveValue("100");
+
+  // The other format, at high quality.
+  await page.getByText("JPG", { exact: true }).click();
+  const file = await download(page, "Download JPG");
+  expect(file.name).toBe("grainy-restored.jpg");
+  expect([...file.bytes.slice(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+
+  // The comparison works from the keyboard.
+  const wipe = page.getByRole("slider", { name: "Compare before and after" });
+  await wipe.focus();
+  await page.keyboard.press("End");
+  await expect(wipe).toHaveValue("100");
+  check();
+});
+
+test("restoration repairs a faded sepia portrait without touching its tone or its face", async ({ page }) => {
+  const { check } = await openTool(page, "/tools/ai-photo/restore-photo");
+  const { readFile } = await import("node:fs/promises");
+  const { fixture } = await import("./helpers");
+  const make = (damage: boolean) => page.evaluate(async ([data, cracks]) => {
+    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data as string), (c) => c.charCodeAt(0))]));
+    const canvas = Object.assign(document.createElement("canvas"), { width: 512, height: 512 });
+    const context = canvas.getContext("2d")!;
+    context.drawImage(bitmap, 0, 0);
+    const image = context.getImageData(0, 0, 512, 512);
+    for (let i = 0; i < image.data.length; i += 4) {
+      const grey = image.data[i] * 0.299 + image.data[i + 1] * 0.587 + image.data[i + 2] * 0.114;
+      const faded = 80 + grey * 0.5;
+      image.data.set([faded + 14, faded, faded - 24], i);
+    }
+    context.putImageData(image, 0, 0);
+    if (cracks) {
+      context.strokeStyle = "#f4eee0";
+      context.lineWidth = 3;
+      context.beginPath();
+      context.moveTo(0, 150);
+      for (let x = 0; x <= 512; x += 16) context.lineTo(x, 118 + Math.sin(x / 23) * 5 + (256 - x) * 0.09);
+      context.moveTo(400, 0);
+      for (let y = 0; y <= 512; y += 16) context.lineTo(400 + Math.sin(y / 31) * 9, y);
+      context.stroke();
+    }
+    return canvas.toDataURL("image/png").split(",")[1];
+  }, [data, damage] as const);
+  const data = (await readFile(fixture("astronaut.jpg"))).toString("base64");
+  const [whole, cracked] = [Buffer.from(await make(false), "base64"), Buffer.from(await make(true), "base64")];
+  await upload(page, "portrait.png", cracked);
+  await page.getByRole("button", { name: "Restore photo" }).click();
+  await expect(page.getByRole("heading", { name: "Your restored photo is ready" })).toBeVisible(SLOW);
+
+  // Contrast is back, and the print is still brown.
+  const [red, , blue] = await shown(page, 60, 300);
+  expect(red - blue).toBeGreaterThan(20);
+  await page.getByRole("switch", { name: /original tone/ }).uncheck();
+  await expect.poll(async () => { const [r, , b] = await shown(page, 60, 300); return Math.abs(r - b); }).toBeLessThan(2);
+  await page.getByRole("switch", { name: /original tone/ }).check();
+
+  // Only the repair: the face comes close to the undamaged one.
+  await slide(page, "Restoration strength", 0);
+  const result = await pixels(page, (await download(page, "Download PNG")).bytes);
+  const [good, bad] = [await pixels(page, whole), await pixels(page, cracked)];
+  const face = { x: 170, y: 60, w: 110, h: 125 };
+  expect(distance(result, good, face)).toBeLessThan(distance(bad, good, face) * 0.4);
+  expect(distance(result, good)).toBeLessThan(distance(bad, good) * 0.4);
   check();
 });
 

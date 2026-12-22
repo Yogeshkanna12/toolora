@@ -24,6 +24,38 @@
       "people-f3ff3c38-0.bin"
     ]
   },
+  "repair": {
+    "bytes": 52068726,
+    "sha256": "279098ff4bf7d4b3d246a38e45d153e6548df4fc56bc7c5b0691ddcb0168e56c",
+    "parts": [
+      "repair-279098ff-0.bin",
+      "repair-279098ff-1.bin",
+      "repair-279098ff-2.bin"
+    ]
+  },
+  "damage": {
+    "bytes": 37747711,
+    "sha256": "41c18116d30ac27b1f6087914ea791b0df5329c9a9db74f2fa6972c3d5895680",
+    "parts": [
+      "damage-41c18116-0.bin",
+      "damage-41c18116-1.bin"
+    ]
+  },
+  "grain": {
+    "bytes": 25820545,
+    "sha256": "95a1c84d7f9cde49c318c23eeabb6bd9b25e108e384f2b48ae4c8d73179b5762",
+    "parts": [
+      "grain-95a1c84d-0.bin",
+      "grain-95a1c84d-1.bin"
+    ]
+  },
+  "faces": {
+    "bytes": 317377,
+    "sha256": "7ec0e7c30f9d7b7ef0e13a3184f267a9bd951ab2a592afb466271570772ea5ad",
+    "parts": [
+      "faces-7ec0e7c3-0.bin"
+    ]
+  },
   "clean": {
     "bytes": 4866953,
     "sha256": "de7b7a237016e11347833d4389d302bb82c5db46486a9ce8dcbd3cb90fd16969",

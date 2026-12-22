@@ -15,7 +15,7 @@ export function toTensor({ data, width, height }: ImageData): Float32Array {
   return result;
 }
 
-const minutes = (seconds: number) => (seconds < 90 ? `${Math.max(5, Math.round(seconds / 5) * 5)} seconds` : `${Math.round(seconds / 60)} minutes`);
+export const minutes = (seconds: number) => (seconds < 90 ? `${Math.max(5, Math.round(seconds / 5) * 5)} seconds` : `${Math.round(seconds / 60)} minutes`);
 
 /**
  * Runs a picture through the detail model piece by piece, and draws it at

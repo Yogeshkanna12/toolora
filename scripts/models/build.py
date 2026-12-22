@@ -3,7 +3,7 @@
 Nobody needs this to run the site: the finished files are in the repository.
 It documents where they come from and how they were made smaller.
 
-  python3 -m venv venv && venv/bin/pip install torch==2.6.0 transformers==4.49.0 onnx==1.19.0 onnxruntime==1.22.0 numpy
+  python3 -m venv venv && venv/bin/pip install torch==2.6.0 transformers==4.49.0 onnx==1.19.0 onnxruntime==1.22.0 numpy timm==1.0.32 torchvision==0.21.0 einops
   venv/bin/python scripts/models/build.py SOURCES_FOLDER public/models
 
 SOURCES_FOLDER must hold the files listed in public/models/LICENSES.md.
@@ -13,6 +13,7 @@ import numpy as np, onnx, torch
 from onnx import helper as h, numpy_helper as nh, TensorProto as T
 from onnxruntime.quantization import QuantType, quantize_dynamic
 from torch import nn
+import onnxruntime as ort
 
 SRC, OUT = sys.argv[1:3]
 TMP = os.path.join(OUT, "tmp"); os.makedirs(TMP, exist_ok=True)
@@ -41,6 +42,19 @@ def store_weights_as_int8(model, minimum=4096):
         graph.initializer.extend([nh.from_array(packed, name + "_i8"), nh.from_array(scale, name + "_s"), nh.from_array(np.zeros(len(scale), np.int8), name + "_z")])
         added.append(h.make_node("DequantizeLinear", [name + "_i8", name + "_s", name + "_z"], [name], axis=axis))
     for node in reversed(added): graph.node.insert(0, node)
+    return model
+
+
+def tidy(path):  # Works out in advance everything that never changes, and stores repeated tables once.
+    options = ort.SessionOptions(); options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC; options.optimized_model_filepath = path; options.log_severity_level = 3
+    ort.InferenceSession(path, options, providers=["CPUExecutionProvider"])
+    model = onnx.load(path); graph = model.graph; first, same = {}, {}
+    for tensor in list(graph.initializer):
+        key = (tensor.data_type, tuple(tensor.dims), nh.to_array(tensor).tobytes())
+        if key in first: same[tensor.name] = first[key]; graph.initializer.remove(tensor)
+        else: first[key] = tensor.name
+    for node in graph.node:
+        for i, name in enumerate(node.input): node.input[i] = same.get(name, name)
     return model
 
 
@@ -86,6 +100,103 @@ def eraser():  # MI-GAN: fills a hole from its surroundings
     net = torch.jit.load(src("migan_traced.pt"), map_location="cpu").eval()
     torch.onnx.export(net, torch.rand(1, 4, 512, 512), tmp("eraser-f.onnx"), input_names=["input"], output_names=["output"], opset_version=17, dynamo=False)
     onnx.save(store_weights_as_int8(onnx.load(tmp("eraser-f.onnx"))), tmp("eraser.onnx"))
+
+
+SHARED = {}
+
+
+class Fourier(nn.Module):
+    """LaMa's step over the whole picture. Browsers have no fast Fourier transform for it, so this
+    multiplies by the same numbers written out as tables. Exact, and quick at this small size."""
+    def __init__(self, size=64):
+        super().__init__(); half = size // 2 + 1; n, k = torch.arange(size).double(), torch.arange(half).double()
+        self.conv_layer = nn.Conv2d(384, 384, 1, bias=False); self.bn = nn.BatchNorm2d(384)
+        turn = lambda a, b, f: (f(2 * torch.pi * torch.outer(a, b) / size) / size ** 0.5).float()
+        twice = torch.full((half, 1), 2.0); twice[0] = twice[-1] = 1  # The other half of the spectrum mirrors this one.
+        for name, table in {"cw": turn(n, k, torch.cos), "sw": turn(n, k, torch.sin), "ch": turn(n, n, torch.cos), "sh": turn(n, n, torch.sin),
+                            "bc": turn(k, n, torch.cos) * twice, "bs": turn(k, n, torch.sin) * twice}.items(): self.register_buffer(name, SHARED.setdefault(name, table), persistent=False)
+    def forward(self, x):
+        re, im = x @ self.cw, -(x @ self.sw)
+        re, im = self.ch @ re + self.sh @ im, self.ch @ im - self.sh @ re
+        b, c, h, w = re.shape
+        y = torch.relu(self.bn(self.conv_layer(torch.stack([re, im], 2).reshape(b, c * 2, h, w)))).reshape(b, c, 2, h, w)
+        re, im = y[:, :, 0], y[:, :, 1]
+        re, im = self.ch @ re - self.sh @ im, self.ch @ im + self.sh @ re
+        return re @ self.bc - im @ self.bs
+
+
+class Spectral(nn.Module):
+    def __init__(self):
+        super().__init__(); self.conv1 = nn.Sequential(nn.Conv2d(384, 192, 1, bias=False), nn.BatchNorm2d(192), nn.ReLU()); self.fu = Fourier(); self.conv2 = nn.Conv2d(192, 384, 1, bias=False)
+    def forward(self, x): y = self.conv1(x); return self.conv2(y + self.fu(y))
+
+
+class Mixed(nn.Module):  # Convolutions that look nearby, and ones that see the whole picture
+    def __init__(self, near, far, near_out, far_out, size=3, stride=1):
+        super().__init__(); conv = lambda a, b: nn.Conv2d(a, b, size, stride, size // 2 if size == 3 else 0, bias=False, padding_mode="reflect" if size == 3 else "zeros")
+        self.ffc = nn.Module(); self.ffc.convl2l = conv(near, near_out); self.bn_l = nn.BatchNorm2d(near_out); self.far, self.far_out = far, far_out
+        if far_out: self.ffc.convl2g = conv(near, far_out); self.bn_g = nn.BatchNorm2d(far_out)
+        if far: self.ffc.convg2l = conv(far, near_out); self.ffc.convg2g = Spectral()
+    def forward(self, x):
+        l, g = x if isinstance(x, tuple) else (x, None); c = self.ffc
+        near = c.convl2l(l) + (c.convg2l(g) if self.far else 0)
+        if not self.far_out: return torch.relu(self.bn_l(near))
+        return torch.relu(self.bn_l(near)), torch.relu(self.bn_g(c.convl2g(l) + (c.convg2g(g) if self.far else 0)))
+
+
+class MixedBlock(nn.Module):
+    def __init__(self): super().__init__(); self.conv1 = Mixed(128, 384, 128, 384); self.conv2 = Mixed(128, 384, 128, 384)
+    def forward(self, x): y = self.conv2(self.conv1(x)); return x[0] + y[0], x[1] + y[1]
+
+
+class Join(nn.Module):
+    def forward(self, x): return torch.cat(x, 1)
+
+
+class Lama(nn.Module):
+    def __init__(self):
+        super().__init__(); up = lambda a, b: [nn.ConvTranspose2d(a, b, 3, 2, 1, 1), nn.BatchNorm2d(b), nn.ReLU()]
+        self.model = nn.Sequential(nn.ReflectionPad2d(3), Mixed(4, 0, 64, 0, 7), Mixed(64, 0, 128, 0, stride=2), Mixed(128, 0, 256, 0, stride=2), Mixed(256, 0, 128, 384, stride=2),
+            *[MixedBlock() for _ in range(18)], Join(), *up(512, 256), *up(256, 128), *up(128, 64), nn.ReflectionPad2d(3), nn.Conv2d(64, 3, 7), nn.Sigmoid())
+    def forward(self, image, hole): return self.model(torch.cat([image * (1 - hole), hole], 1))
+
+
+def repair():  # LaMa: rebuilds cracks and missing pieces, using the whole picture around them
+    weights = torch.jit.load(src("big-lama.pt"), map_location="cpu").state_dict()
+    net = Lama(); net.load_state_dict({k.removeprefix("generator."): v for k, v in weights.items()}); net.eval()
+    torch.onnx.export(net, (torch.rand(1, 3, 512, 512), torch.zeros(1, 1, 512, 512)), tmp("repair-f.onnx"), input_names=["image", "hole"], output_names=["output"], opset_version=17, dynamo=False)
+    onnx.save(store_weights_as_int8(tidy(tmp("repair-f.onnx"))), tmp("repair.onnx"))
+
+
+def damage():  # Microsoft's scratch detector: where an old print is cracked, torn or spotted
+    import types
+    sys.modules["detection_models.sync_batchnorm"] = types.SimpleNamespace(DataParallelWithCallback=None)  # Only used for training
+    sys.path.insert(0, src("Bringing-Old-Photos-Back-to-Life/Global"))
+    from detection_models.networks import UNet
+    net = UNet(in_channels=1, out_channels=1, depth=4, conv_num=2, wf=6, padding=True, batch_norm=True, up_mode="upsample", with_tanh=False, sync_bn=False, antialiasing=True)
+    net.load_state_dict(torch.load(src("FT_Epoch_latest.pt"), map_location="cpu", weights_only=False)["model_state"]); net.eval()
+    class Found(nn.Module):
+        def forward(self, x): return torch.sigmoid(net(x * 2 - 1))
+    found = Found(); found.net = net; axes = {"image": {2: "h", 3: "w"}, "mask": {2: "h", 3: "w"}}
+    torch.onnx.export(found, torch.rand(1, 1, 256, 256), tmp("damage-f.onnx"), input_names=["image"], output_names=["mask"], dynamic_axes=axes, opset_version=17, dynamo=False)
+    onnx.save(store_weights_as_int8(tidy(tmp("damage-f.onnx"))), tmp("damage.onnx"))
+
+
+def grain():  # SCUNet: takes out grain, noise and JPEG blocks. The version trained for accuracy, not for looks.
+    import types
+    sys.modules.setdefault("thop", types.SimpleNamespace(profile=None))  # Only used to count operations
+    sys.path.insert(0, src("SCUNet/models"))
+    from network_scunet import SCUNet
+    net = SCUNet(in_nc=3, config=[4] * 7, dim=64, input_resolution=256); net.load_state_dict(torch.load(src("scunet_color_real_psnr.pth"), map_location="cpu")); net.eval()
+    torch.onnx.export(net, torch.rand(1, 3, 256, 256), tmp("grain-f.onnx"), input_names=["image"], output_names=["output"], opset_version=17, dynamo=False)
+    onnx.save(store_weights_as_int8(tidy(tmp("grain-f.onnx"))), tmp("grain.onnx"))
+
+
+def faces():  # YuNet: where faces, eyes and mouths are. Nothing about who it is.
+    model = onnx.load(src("yunet_n_640_640.onnx")); graph = model.graph; sizes = (8, 16, 32)
+    graph.node.extend([h.make_node("Concat", [f"{part}_{size}" for part in ("cls", "obj", "bbox", "kps")], [f"found_{size}"], axis=2) for size in sizes] + [h.make_node("Concat", [f"found_{size}" for size in sizes], ["found"], axis=1)])
+    del graph.output[:]; graph.output.append(h.make_tensor_value_info("found", T.FLOAT, [1, 8400, 16]))
+    onnx.save(model, tmp("faces.onnx"))
 
 
 def speech():  # Whisper base
@@ -160,6 +271,6 @@ def split(names):
 
 
 if __name__ == "__main__":
-    steps = {"cutout": cutout, "people": people, "clean": lambda: restorer("clean", 1.0), "upscale": lambda: restorer("upscale", 0.5), "eraser": eraser, "speech": speech, "reader": reader, "meaning": meaning, "voice": lambda: onnx.save(onnx.load(src("silero_vad.onnx")), tmp("voice.onnx"))}
+    steps = {"cutout": cutout, "people": people, "repair": repair, "damage": damage, "grain": grain, "faces": faces, "clean": lambda: restorer("clean", 1.0), "upscale": lambda: restorer("upscale", 0.5), "eraser": eraser, "speech": speech, "reader": reader, "meaning": meaning, "voice": lambda: onnx.save(onnx.load(src("silero_vad.onnx")), tmp("voice.onnx"))}
     for name in sys.argv[3:] or steps: steps[name]()
-    split(["cutout", "body", "people", "clean", "upscale", "eraser", "speech-encoder", "speech-decoder", "reader", "meaning", "voice"])
+    split(["cutout", "body", "people", "repair", "damage", "grain", "faces", "clean", "upscale", "eraser", "speech-encoder", "speech-decoder", "reader", "meaning", "voice"])
