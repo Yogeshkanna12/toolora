@@ -1,0 +1,846 @@
+{
+ "aren": {
+  "bytes": 25835338,
+  "parts": [
+   {
+    "file": "aren-0-2def6277.bin",
+    "bytes": 20000000,
+    "sha256": "2def6277afb4d1514024ca2ef32fe14ae8eeb6636b3c3b83ec932d1a4f652fd6"
+   },
+   {
+    "file": "aren-1-96f40112.bin",
+    "bytes": 5835338,
+    "sha256": "96f40112f9a4edbf46dccd47f9bdbb26cdb67df9ed0fbaac3e50643f94113bb1"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    31561787
+   ],
+   [
+    "lexicalShortlist",
+    31561787,
+    4627200
+   ],
+   [
+    "vocab",
+    36188987,
+    860035
+   ]
+  ]
+ },
+ "deen": {
+  "bytes": 25371883,
+  "parts": [
+   {
+    "file": "deen-0-8ea36181.bin",
+    "bytes": 20000000,
+    "sha256": "8ea36181aed4ef18de973e21b6a9be77bd85c5e9f12db9257cffac0f1d108cf3"
+   },
+   {
+    "file": "deen-1-cae94c89.bin",
+    "bytes": 5371883,
+    "sha256": "cae94c89d1629b069909a4c5b105a50e73938a5975dd82f509548e25d8dbbf51"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    31561787
+   ],
+   [
+    "lexicalShortlist",
+    31561787,
+    4945796
+   ],
+   [
+    "vocab",
+    36507583,
+    810073
+   ]
+  ]
+ },
+ "enar": {
+  "bytes": 24868693,
+  "parts": [
+   {
+    "file": "enar-0-13763afb.bin",
+    "bytes": 20000000,
+    "sha256": "13763afb6e5de582993d6a501c3ba34dd7cc414615609a64375bd7d75c4e54ec"
+   },
+   {
+    "file": "enar-1-0a21e86c.bin",
+    "bytes": 4868693,
+    "sha256": "0a21e86ce3500f8069575924ae51a4293e199a258b6f3b9c2a98e20cd54aa772"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    31561787
+   ],
+   [
+    "lexicalShortlist",
+    31561787,
+    3139692
+   ],
+   [
+    "vocab",
+    34701479,
+    863591
+   ]
+  ]
+ },
+ "ende": {
+  "bytes": 25666100,
+  "parts": [
+   {
+    "file": "ende-0-d51c2fa3.bin",
+    "bytes": 20000000,
+    "sha256": "d51c2fa348c7140eacc32e87d6dcf79e8074ddecd06ff4dc38e9d3f420f2829e"
+   },
+   {
+    "file": "ende-1-bd472497.bin",
+    "bytes": 5666100,
+    "sha256": "bd472497e41fbf0ecc6870e638b43451122b05cbd6948f4066094a6a919766df"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    31561787
+   ],
+   [
+    "lexicalShortlist",
+    31561787,
+    4347672
+   ],
+   [
+    "vocab",
+    35909459,
+    810073
+   ]
+  ]
+ },
+ "enes": {
+  "bytes": 25312394,
+  "parts": [
+   {
+    "file": "enes-0-ff4d42da.bin",
+    "bytes": 20000000,
+    "sha256": "ff4d42da08e9b19e6aec3d1bfa6b3abe3e2cb3569d6fc3c781e1ce23359f3ef8"
+   },
+   {
+    "file": "enes-1-86459163.bin",
+    "bytes": 5312394,
+    "sha256": "86459163753d180591d0ee195df02e1153d7e6698f2b434a9f0a5c25ab303c9b"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    31561787
+   ],
+   [
+    "lexicalShortlist",
+    31561787,
+    4198436
+   ],
+   [
+    "vocab",
+    35760223,
+    816054
+   ]
+  ]
+ },
+ "enfr": {
+  "bytes": 25692801,
+  "parts": [
+   {
+    "file": "enfr-0-de86fd35.bin",
+    "bytes": 20000000,
+    "sha256": "de86fd35fada8fe949d8fc024ba43a4c79db16949c5c887cdda1390d0257c74e"
+   },
+   {
+    "file": "enfr-1-8c474571.bin",
+    "bytes": 5692801,
+    "sha256": "8c4745711475fd23f3e0e2ffb12bcc1a82486b94048be9a721b9063373cb8336"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    31561787
+   ],
+   [
+    "lexicalShortlist",
+    31561787,
+    4372936
+   ],
+   [
+    "vocab",
+    35934723,
+    814404
+   ]
+  ]
+ },
+ "enhi": {
+  "bytes": 14805418,
+  "parts": [
+   {
+    "file": "enhi-0-c0893e12.bin",
+    "bytes": 14805418,
+    "sha256": "c0893e12451cee6f8979770ed12e02c151903145cd265c31f6c6cc2cd7ddfc4f"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    17141051
+   ],
+   [
+    "lexicalShortlist",
+    17141051,
+    3504820
+   ],
+   [
+    "vocab",
+    20645871,
+    925360
+   ]
+  ]
+ },
+ "enid": {
+  "bytes": 14560882,
+  "parts": [
+   {
+    "file": "enid-0-e28830a5.bin",
+    "bytes": 14560882,
+    "sha256": "e28830a55b57577acb3ea683baf74493c6c6ceefaec34ff705b2f47dc8463382"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    17141051
+   ],
+   [
+    "lexicalShortlist",
+    17141051,
+    3515428
+   ],
+   [
+    "vocab",
+    20656479,
+    773211
+   ]
+  ]
+ },
+ "enit": {
+  "bytes": 26454936,
+  "parts": [
+   {
+    "file": "enit-0-e6505d83.bin",
+    "bytes": 20000000,
+    "sha256": "e6505d8338afa23740c0dd90c79cd4b4483888761137e2c88cbea3190b9f6167"
+   },
+   {
+    "file": "enit-1-883ec59a.bin",
+    "bytes": 6454936,
+    "sha256": "883ec59a1af77d34b6b12059af2641cbd7822d621c3c8db414897b4017559b73"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    31561787
+   ],
+   [
+    "lexicalShortlist",
+    31561787,
+    4133192
+   ],
+   [
+    "vocab",
+    35694979,
+    812724
+   ]
+  ]
+ },
+ "enja": {
+  "bytes": 36182651,
+  "parts": [
+   {
+    "file": "enja-0-8f0f3cab.bin",
+    "bytes": 20000000,
+    "sha256": "8f0f3cab307fbcc2f4bb825bd38658c3f54ef168a29b30276bcadde403dfbf25"
+   },
+   {
+    "file": "enja-1-a1f777ef.bin",
+    "bytes": 16182651,
+    "sha256": "a1f777efc226b78a04d38db7baeb4805668c002e33f1b88d88310d22811c4f82"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    43849787
+   ],
+   [
+    "lexicalShortlist",
+    43849787,
+    4128360
+   ],
+   [
+    "srcVocab",
+    47978147,
+    796275
+   ],
+   [
+    "trgVocab",
+    48774422,
+    827144
+   ]
+  ]
+ },
+ "enpt": {
+  "bytes": 25810726,
+  "parts": [
+   {
+    "file": "enpt-0-c7597577.bin",
+    "bytes": 20000000,
+    "sha256": "c7597577245624052cde9f8f0789af26e17c23eb43f6d01ce25ab02558164e84"
+   },
+   {
+    "file": "enpt-1-4164edad.bin",
+    "bytes": 5810726,
+    "sha256": "4164edadad0b7a86b7bbc91ab166079516ed6a46a8dabd054e54c859cc7e870d"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    31561787
+   ],
+   [
+    "lexicalShortlist",
+    31561787,
+    3970340
+   ],
+   [
+    "vocab",
+    35532127,
+    816726
+   ]
+  ]
+ },
+ "enru": {
+  "bytes": 23733909,
+  "parts": [
+   {
+    "file": "enru-0-fca9d45e.bin",
+    "bytes": 20000000,
+    "sha256": "fca9d45ef7baff42cba54df416a01b92891c8ffd78ef21f09ec559a83af97068"
+   },
+   {
+    "file": "enru-1-f8284f89.bin",
+    "bytes": 3733909,
+    "sha256": "f8284f89ccdf84e6a7486c4a1cd2afda7d2e48abbddfda8cda3b55a5d4905a9b"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    31561787
+   ],
+   [
+    "lexicalShortlist",
+    31561787,
+    2774540
+   ],
+   [
+    "vocab",
+    34336327,
+    904455
+   ]
+  ]
+ },
+ "enzh": {
+  "bytes": 36681526,
+  "parts": [
+   {
+    "file": "enzh-0-ab71ca99.bin",
+    "bytes": 20000000,
+    "sha256": "ab71ca998cf0b7c876e4666037b327968a680c4cc9ec01209da9343188a0762e"
+   },
+   {
+    "file": "enzh-1-186e43a2.bin",
+    "bytes": 16681526,
+    "sha256": "186e43a278b1b46ecd170159ee38d0af09edb913d84cb285a30208146152989e"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    43849787
+   ],
+   [
+    "lexicalShortlist",
+    43849787,
+    4485184
+   ],
+   [
+    "srcVocab",
+    48334971,
+    806952
+   ],
+   [
+    "trgVocab",
+    49141923,
+    772004
+   ]
+  ]
+ },
+ "esen": {
+  "bytes": 26173657,
+  "parts": [
+   {
+    "file": "esen-0-26ee8999.bin",
+    "bytes": 20000000,
+    "sha256": "26ee8999ecdbcb4caf97ef26f1353ad584688f2723bf0734382d55b58b3daa59"
+   },
+   {
+    "file": "esen-1-f464357b.bin",
+    "bytes": 6173657,
+    "sha256": "f464357b593b40f2b53f1de2c72465cc2b3b4a22fe37327f773cd73ed6f249c8"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    31561787
+   ],
+   [
+    "lexicalShortlist",
+    31561787,
+    4636248
+   ],
+   [
+    "vocab",
+    36198035,
+    816054
+   ]
+  ]
+ },
+ "fren": {
+  "bytes": 26169126,
+  "parts": [
+   {
+    "file": "fren-0-7569c9b8.bin",
+    "bytes": 20000000,
+    "sha256": "7569c9b80fbf7c4b9ad95be83e9bb8f39e7f71c8e2a1d752f2d80e48ef660d65"
+   },
+   {
+    "file": "fren-1-95d1f044.bin",
+    "bytes": 6169126,
+    "sha256": "95d1f044a8860b3e7049e2c49dc99ab213be665df61a71457c3e360c70fc3229"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    31561787
+   ],
+   [
+    "lexicalShortlist",
+    31561787,
+    4824120
+   ],
+   [
+    "vocab",
+    36385907,
+    814404
+   ]
+  ]
+ },
+ "hien": {
+  "bytes": 15436104,
+  "parts": [
+   {
+    "file": "hien-0-726c070a.bin",
+    "bytes": 15436104,
+    "sha256": "726c070a54b5f22bf8a75503c2a9ce667e8f1d374300c36192e02d660b6cefa5"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    17141051
+   ],
+   [
+    "lexicalShortlist",
+    17141051,
+    4605984
+   ],
+   [
+    "vocab",
+    21747035,
+    925436
+   ]
+  ]
+ },
+ "iden": {
+  "bytes": 15170134,
+  "parts": [
+   {
+    "file": "iden-0-e269492b.bin",
+    "bytes": 15170134,
+    "sha256": "e269492b512bf4684fc0cb7f329a2fe5e3342db005e65ec486ec3453a060c322"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    17141051
+   ],
+   [
+    "lexicalShortlist",
+    17141051,
+    4050348
+   ],
+   [
+    "vocab",
+    21191399,
+    772941
+   ]
+  ]
+ },
+ "iten": {
+  "bytes": 26169116,
+  "parts": [
+   {
+    "file": "iten-0-3de365f3.bin",
+    "bytes": 20000000,
+    "sha256": "3de365f399d1882f87bc004b6748dc3eb7646aa1150a9d24c7f4274c5e37944a"
+   },
+   {
+    "file": "iten-1-4f107767.bin",
+    "bytes": 6169116,
+    "sha256": "4f10776743421eb39028ac0ff881f7f4a1b515213199d85bed6182acc000952f"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    31561787
+   ],
+   [
+    "lexicalShortlist",
+    31561787,
+    4713616
+   ],
+   [
+    "vocab",
+    36275403,
+    812724
+   ]
+  ]
+ },
+ "jaen": {
+  "bytes": 38010864,
+  "parts": [
+   {
+    "file": "jaen-0-a861e16a.bin",
+    "bytes": 20000000,
+    "sha256": "a861e16aba1b8c84fb323906cff2826efaa53738e52762711a86969b354bbb32"
+   },
+   {
+    "file": "jaen-1-8ec1f8bd.bin",
+    "bytes": 18010864,
+    "sha256": "8ec1f8bdb4d370d22c23dea4179451a5fbd054cb1d849a55837e7c3b821c585f"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    43977787
+   ],
+   [
+    "lexicalShortlist",
+    43977787,
+    9348172
+   ],
+   [
+    "vocab",
+    53325959,
+    1443222
+   ]
+  ]
+ },
+ "pten": {
+  "bytes": 25536739,
+  "parts": [
+   {
+    "file": "pten-0-b14dc909.bin",
+    "bytes": 20000000,
+    "sha256": "b14dc9092dbb5ff4e65d41bc17bc958a0f081f8eabd81ff093516817193c08af"
+   },
+   {
+    "file": "pten-1-b206f272.bin",
+    "bytes": 5536739,
+    "sha256": "b206f2722b9d5fda28ddd1dfe999a108e8cc099b5aaa0f06ade0d91fd5ed38f9"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    31561787
+   ],
+   [
+    "lexicalShortlist",
+    31561787,
+    4634492
+   ],
+   [
+    "vocab",
+    36196279,
+    816726
+   ]
+  ]
+ },
+ "ruen": {
+  "bytes": 25314783,
+  "parts": [
+   {
+    "file": "ruen-0-ea207de6.bin",
+    "bytes": 20000000,
+    "sha256": "ea207de62d3c3aabd145da2c2d89a750ee79ac594e31730770324a226c29ca51"
+   },
+   {
+    "file": "ruen-1-b648cb4f.bin",
+    "bytes": 5314783,
+    "sha256": "b648cb4fb6d3633e6d9446c0d2fb3030a121dd9014f3cd4d12dea0927b31d515"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    31561787
+   ],
+   [
+    "lexicalShortlist",
+    31561787,
+    4397908
+   ],
+   [
+    "vocab",
+    35959695,
+    952371
+   ]
+  ]
+ },
+ "writer": {
+  "bytes": 569430048,
+  "parts": [
+   {
+    "file": "writer-0-d838ac27.bin",
+    "bytes": 20000000,
+    "sha256": "d838ac27a1faa7ee14a910b11c9d78e435fe7e02e163ebf08bc2e6ae07322165"
+   },
+   {
+    "file": "writer-1-a05fb545.bin",
+    "bytes": 20000000,
+    "sha256": "a05fb545229c38d098c1d3d106a6a6c024666cc545fd1749abfe226e6eb801cd"
+   },
+   {
+    "file": "writer-2-1aba4858.bin",
+    "bytes": 20000000,
+    "sha256": "1aba4858eef7c89580da78ccf6c7e99b4408e43f83542d6759afefb9a3a76c21"
+   },
+   {
+    "file": "writer-3-34ed4ebb.bin",
+    "bytes": 20000000,
+    "sha256": "34ed4ebb4e8e25e557f4ae50fde4468a042e449d51759a6c063af1e0c5fdb244"
+   },
+   {
+    "file": "writer-4-c438606b.bin",
+    "bytes": 20000000,
+    "sha256": "c438606b893d8b87e20844d741f58ad7a24737eb745cb3b1d7e1ee3d236913f1"
+   },
+   {
+    "file": "writer-5-322160ca.bin",
+    "bytes": 20000000,
+    "sha256": "322160caeb1b883bfde6641a5cab47ecb6560180c35dda932b6b323b068ee3f3"
+   },
+   {
+    "file": "writer-6-73497c25.bin",
+    "bytes": 20000000,
+    "sha256": "73497c25571e5add4a1e25105e378435552750d6d011bab38dd44fab618cd2e8"
+   },
+   {
+    "file": "writer-7-7063f8a8.bin",
+    "bytes": 20000000,
+    "sha256": "7063f8a8e2eb3b1759f1ceb9aaff2cb5e2eef6fd4c0a7424e0445d89dec3dfa5"
+   },
+   {
+    "file": "writer-8-e37e3c24.bin",
+    "bytes": 20000000,
+    "sha256": "e37e3c24041d985c21e3a4bc595967a5f06e062930fde06289528e08006fb668"
+   },
+   {
+    "file": "writer-9-784925f1.bin",
+    "bytes": 20000000,
+    "sha256": "784925f15d786eee7f403732a2648df64587160813c223e1b7ed3d58a9b8c012"
+   },
+   {
+    "file": "writer-10-63155156.bin",
+    "bytes": 20000000,
+    "sha256": "63155156a069c85f18e804832746f43e746b7a55d513be37aec40de558680fc6"
+   },
+   {
+    "file": "writer-11-e79b62eb.bin",
+    "bytes": 20000000,
+    "sha256": "e79b62eb35ffc2e54618a36a30395caf238bd80d699e3229dc6cef956c862c0b"
+   },
+   {
+    "file": "writer-12-f4511f0c.bin",
+    "bytes": 20000000,
+    "sha256": "f4511f0c8fef1f665e882bfd9e8ad502e2591cc131f489d2988e54eaea02a956"
+   },
+   {
+    "file": "writer-13-7fd23fef.bin",
+    "bytes": 20000000,
+    "sha256": "7fd23fef29114910e05be42eef5ca8704604f0ffec660b474ad671ae24da15f1"
+   },
+   {
+    "file": "writer-14-e5cf5224.bin",
+    "bytes": 20000000,
+    "sha256": "e5cf522430c6f4ed0995fe2fbf6ac378539e511ded224838d6681ce7d1377f2d"
+   },
+   {
+    "file": "writer-15-57fcd4d2.bin",
+    "bytes": 20000000,
+    "sha256": "57fcd4d2150b10eed6ea7ea421982cfb5ad0831c4461d5229a44dd487bf41764"
+   },
+   {
+    "file": "writer-16-a53d78f4.bin",
+    "bytes": 20000000,
+    "sha256": "a53d78f4d99d231d4694c73518cefac9bb53ccc70639409cc86e5fd170e2ee04"
+   },
+   {
+    "file": "writer-17-7525fdf2.bin",
+    "bytes": 20000000,
+    "sha256": "7525fdf2fc04eea359aac36cabc3442f50c238505063128f00e4152b0d57e45a"
+   },
+   {
+    "file": "writer-18-8e611548.bin",
+    "bytes": 20000000,
+    "sha256": "8e611548e041831304e888ceb24cdf30e08da02dfeeba5b4b71725fe7328369b"
+   },
+   {
+    "file": "writer-19-76b10d5e.bin",
+    "bytes": 20000000,
+    "sha256": "76b10d5e29de1bdd26af2d16ee547b71e68dacab8aac77fd1e926996abb294bf"
+   },
+   {
+    "file": "writer-20-e417ab16.bin",
+    "bytes": 20000000,
+    "sha256": "e417ab1659b322493ad04c1ff6dc359a600f76392c10f78256861e3086d7e179"
+   },
+   {
+    "file": "writer-21-5ac243f9.bin",
+    "bytes": 20000000,
+    "sha256": "5ac243f9408438453dc36bbf248894317c1a1d2e0506cce2d5e2cd042a3ad2c5"
+   },
+   {
+    "file": "writer-22-9a016e7c.bin",
+    "bytes": 20000000,
+    "sha256": "9a016e7c7a202d08d1c68338cfa1ba1004412660a9e45285df43a449a986f3e4"
+   },
+   {
+    "file": "writer-23-bf4b2c6b.bin",
+    "bytes": 20000000,
+    "sha256": "bf4b2c6b25755910ce4986cfa544f1d9edd92ca17b2cbc3680d86cd3ee6cb2ad"
+   },
+   {
+    "file": "writer-24-2fb3818b.bin",
+    "bytes": 20000000,
+    "sha256": "2fb3818b000ded4a11b569822bb7d099c44e6960cc6683dc7374e168deac510a"
+   },
+   {
+    "file": "writer-25-7c524cc5.bin",
+    "bytes": 20000000,
+    "sha256": "7c524cc515e3778bd589ca9c1035762ac30b3d42495d395217bacb186689e006"
+   },
+   {
+    "file": "writer-26-2d61b98a.bin",
+    "bytes": 20000000,
+    "sha256": "2d61b98a0192276294636c94a9090858c59994f76ef2ffd9b20f57e14897759a"
+   },
+   {
+    "file": "writer-27-05dccc7f.bin",
+    "bytes": 20000000,
+    "sha256": "05dccc7ff73df6f71f92ddec24b0ef6467664aa9751f2a408650a7b812b82dba"
+   },
+   {
+    "file": "writer-28-4358c084.bin",
+    "bytes": 9430048,
+    "sha256": "4358c084791041b6101593b2864d8831ccc79e3f5ce06e4f11720c1386b23d1e"
+   }
+  ]
+ },
+ "zhen": {
+  "bytes": 38162557,
+  "parts": [
+   {
+    "file": "zhen-0-758856e5.bin",
+    "bytes": 20000000,
+    "sha256": "758856e5990544abce58b17469daf8f297e1774555df13ea73e4260cc0ebf002"
+   },
+   {
+    "file": "zhen-1-e494d0b4.bin",
+    "bytes": 18162557,
+    "sha256": "e494d0b450cc33b4eb2788f608905a081299c221f11afbaf80410b8aa672be1a"
+   }
+  ],
+  "files": [
+   [
+    "model",
+    0,
+    43977787
+   ],
+   [
+    "lexicalShortlist",
+    43977787,
+    9219192
+   ],
+   [
+    "vocab",
+    53196979,
+    1359697
+   ]
+  ]
+ }
+}
