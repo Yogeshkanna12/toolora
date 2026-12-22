@@ -94,7 +94,7 @@ export function TextInput({ label, placeholder, value, onChange, example, upload
         className={cn(field, "mt-4 block resize-y")}
       />
       <div id={`${id}-count`} className="mt-2.5 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm text-muted">
-        <span className="min-w-0 wrap-anywhere">{reading ? state.label : name ? `From ${name}` : upload ? `TXT, DOCX, PDF or Markdown, up to ${LIMITS.documentBytes / 1024 / 1024} MB. Files stay on your device.` : ""}</span>
+        <span className="min-w-0 wrap-anywhere">{reading ? state.label : name ? `From ${name}` : upload ? `TXT, DOCX, PDF or Markdown, up to ${LIMITS.documentBytes / 1024 / 1024} MB. Files are opened on your device.` : ""}</span>
         <span className={cn("tabular-nums", isTooLong(value, limit) && "text-danger")}>
           {isTooLong(value, limit) ? `Too long: ${value.length.toLocaleString("en")} of ${limit.toLocaleString("en")} characters` : `${countWords(value).toLocaleString("en")} words`}
         </span>

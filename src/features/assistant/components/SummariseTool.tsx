@@ -7,12 +7,10 @@ import { ToolWorkspace } from "@/components/tools/ToolWorkspace";
 import { Button } from "@/components/ui/Button";
 import { OptionGroup } from "@/components/ui/OptionGroup";
 import { detectLanguage } from "@/lib/ai/text/languages";
-import { routeOf } from "@/lib/ai/text/translator";
-import type { Language } from "@/lib/ai/text/languages";
 import { ToolError } from "@/lib/errors";
 import { useTask } from "@/lib/use-task";
 import { summarise, type Length, type Summary } from "../summarise";
-import { Caution, CopyButton, DownloadButton, ModelNotice, panel, plainText, RichText, useTranslator, useWriter } from "./parts";
+import { Caution, CopyButton, DownloadButton, panel, plainText, RichText, ServiceNotice, useConsent } from "./parts";
 import { isTooLong, TextInput } from "./TextInput";
 
 const EXAMPLE = `Hi everyone,
@@ -36,10 +34,8 @@ export function SummariseTool() {
   const [text, setText] = useState("");
   const [length, setLength] = useState<Length>("medium");
   const [draft, setDraft] = useState<Partial<Summary> | null>(null);
-  const [language, setLanguage] = useState<Language>("en");
   const { state, run, reset } = useTask<Summary>();
-  const translator = useTranslator();
-  useWriter();
+  const { guard, dialog } = useConsent();
   const working = state.status === "working";
   const shown = state.status === "done" ? state.result : draft;
 
@@ -49,9 +45,7 @@ export function SummariseTool() {
       context.report("Reading your text");
       const found = await detectLanguage(text);
       if (!found.language && found.other) throw new ToolError(`This text seems to be in ${found.other}, which this tool does not handle reliably. Its languages are listed on the AI Translator page.`);
-      const spoken = found.language ?? "en";
-      setLanguage(spoken);
-      return summarise(text, length, spoken, translator, context, setDraft);
+      return summarise(text, length, found.language ?? "en", context, setDraft);
     });
   };
 
@@ -97,8 +91,8 @@ export function SummariseTool() {
               { value: "detailed", label: "Detailed", hint: "Notes with headings" },
             ]}
           />
-          <Button size="lg" className="w-full" disabled={working || !text.trim() || isTooLong(text)} onClick={start}>{state.status === "done" ? "Summarise again" : "Summarise"}</Button>
-          <ModelNotice models={["writer", ...routeOf(language, "en"), ...routeOf("en", language)]} refresh={state.status} />
+          <Button size="lg" className="w-full" disabled={working || !text.trim() || isTooLong(text)} onClick={() => guard(start)}>{state.status === "done" ? "Summarise again" : "Summarise"}</Button>
+          <div><ServiceNotice />{dialog}</div>
         </>
       }
     />

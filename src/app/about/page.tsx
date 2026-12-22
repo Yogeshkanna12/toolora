@@ -20,7 +20,7 @@ const sections = [
   {
     title: "How it stays free",
     body: [
-      "Your own browser does the processing, so there are no conversion servers to pay for. That keeps running costs low enough to avoid charging you or showing advertisements.",
+      "Your own browser does nearly all the processing, so there are no conversion servers to pay for. Only the AI text tools use a paid service, with a limit on use for each visitor. That keeps running costs low enough to avoid charging you or showing advertisements.",
       "If the project needs support in future, it will come from sponsorships or grants, never from locking features or selling data.",
     ],
   },
@@ -28,14 +28,15 @@ const sections = [
     title: "How your files are handled",
     body: [
       "Files are read into your browser's memory, processed there and saved back to your device. They are not uploaded, stored or logged.",
-      "Two things are kept in your browser: a note that you have already seen the introduction, and the AI models you have used, so that they are not downloaded again. Clearing the data for this site removes both.",
+      "The AI text tools (summaries, writing, translation, explanations and the thorough proofreading check) work differently. They send the text you enter through our server to Groq, the company that runs the AI, and ask for your agreement before the first time. We do not store or log that text. Groq does not keep it by default, but may keep it for up to 30 days to solve problems or prevent abuse.",
+      "Three things are kept in your browser: a note that you have already seen the introduction, your agreement for the AI text tools, and the photo and video AI models you have used, so that they are not downloaded again. Clearing the data for this site removes them.",
     ],
   },
   {
     title: "What comes next",
     body: [
       "PDF and image tools came first, followed by AI tools for photos, videos and text. Calculation, audio and study tools are planned. They will stay marked as coming soon until they actually work.",
-      "The AI tools use openly available models that run in your browser. If a future tool ever needs a server, it will explain what is sent and where, and will ask for your permission first.",
+      "The AI photo and video tools use openly available models that run in your browser. Any tool that needs a server explains what is sent and where, and asks for your permission first.",
     ],
   },
 ];

@@ -1,12 +1,10 @@
 "use client";
 
-import { Check, Copy, Cpu, Download, TriangleAlert } from "lucide-react";
+import { Check, Cloud, Copy, Download, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
-import { missingBytes } from "@/lib/ai/text/files";
+import { Dialog } from "@/components/ui/Dialog";
 import { LANGUAGES, languageList, type Language } from "@/lib/ai/text/languages";
-import { createTranslator } from "@/lib/ai/text/translator";
-import { holdWriter } from "@/lib/ai/text/writer";
 import { cn } from "@/lib/cn";
 import { downloadBlob } from "@/lib/download";
 
@@ -64,40 +62,55 @@ export const Caution = ({ children }: { children: ReactNode }) => (
   </p>
 );
 
-/** Says what will be downloaded before it is, and what the device needs. */
-export function ModelNotice({ models, refresh }: { models: string[]; refresh: unknown }) {
-  const [state, setState] = useState<{ key: string; missing: number } | null>(null);
-  const [small, setSmall] = useState(false);
-  const key = models.join();
-  const writes = models.includes("writer");
-  useEffect(() => {
-    let current = true;
-    missingBytes(key ? key.split(",") : []).then((missing) => current && setState({ key, missing }), () => {});
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- only known in the browser
-    setSmall(((navigator as { deviceMemory?: number }).deviceMemory ?? 8) < 4);
-    return () => {
-      current = false;
-    };
-  }, [key, refresh]);
-  const missing = state?.key === key ? state.missing : null;
-  return (
-    <div className="flex items-start gap-3 border-t border-line pt-5 text-sm leading-relaxed text-muted">
-      <Cpu aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
-      <div className="min-w-0 space-y-2">
-        <p>
-          The AI runs on your device. Your text is never uploaded.{" "}
-          {missing ? <strong className="font-medium text-white">The first use downloads {Math.max(1, Math.round(missing / 1e6))} MB, once.{missing > 1e8 ? " Wi-Fi is best." : ""}</strong> : missing === 0 && key ? "The AI model is already here." : ""}
-        </p>
-        {writes && (
-          <p>
-            It needs about 1.5 GB of free memory.{small && <span className="text-warning"> Your device may have too little.</span>}{" "}
-            Built with Google&apos;s Gemma 3, under the <a href="https://ai.google.dev/gemma/terms" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-white">Gemma terms</a>.
-          </p>
-        )}
+const AGREED = "toolora-ai-text";
+const remembers = () => {
+  try {
+    return localStorage.getItem(AGREED) === "yes";
+  } catch {
+    return false; // Storage is blocked, so it is asked once per visit.
+  }
+};
+
+/** Asks once, before the first text leaves the device. */
+export function useConsent() {
+  const agreed = useRef(false);
+  const [waiting, setWaiting] = useState<{ go: () => void } | null>(null);
+  const guard = (go: () => void) => {
+    if (agreed.current || remembers()) go();
+    else setWaiting({ go });
+  };
+  const agree = () => {
+    agreed.current = true;
+    try {
+      localStorage.setItem(AGREED, "yes");
+    } catch {}
+    const go = waiting?.go;
+    setWaiting(null);
+    go?.();
+  };
+  const dialog = (
+    <Dialog open={waiting !== null} onClose={() => setWaiting(null)} label="Before you start" className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-card border border-line bg-surface p-6 text-white backdrop:bg-black/70 md:p-8">
+      <h2 className="font-ui text-2xl font-semibold tracking-tight">Your text will be sent to an AI service</h2>
+      <p className="mt-4 leading-relaxed text-muted">
+        This tool sends your text, through our server, to Groq, the company that runs the AI. We do not store it. Groq does not keep it by default, but may keep it for up to 30 days to solve problems or prevent abuse.
+      </p>
+      <p className="mt-3 leading-relaxed text-muted">Leave out passwords, ID and card numbers, and anything confidential. Files stay on your device: only their text is sent.</p>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Button onClick={agree}>Agree and continue</Button>
+        <Button variant="ghost" onClick={() => setWaiting(null)}>Not now</Button>
       </div>
-    </div>
+      <p className="mt-4 text-sm text-muted">You will not be asked again in this browser.</p>
+    </Dialog>
   );
+  return { guard, dialog };
 }
+
+export const ServiceNotice = () => (
+  <div className="flex items-start gap-3 border-t border-line pt-5 text-sm leading-relaxed text-muted">
+    <Cloud aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
+    <p className="min-w-0">Nothing to download. Your text is sent to <a href="https://console.groq.com/docs/your-data" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-white">Groq</a>, which runs the AI. We do not store it. Leave out anything confidential.</p>
+  </div>
+);
 
 export function LanguageSelect<T extends string>({ label, value, extra = [], onChange, disabled }: { label: string; value: T; extra?: { value: T; label: string }[]; onChange: (value: T) => void; disabled?: boolean }) {
   return (
@@ -110,12 +123,3 @@ export function LanguageSelect<T extends string>({ label, value, extra = [], onC
     </label>
   );
 }
-
-/** One translator per open tool. It gives its memory back when the visitor leaves. */
-export function useTranslator() {
-  const [translator] = useState(createTranslator);
-  useEffect(() => () => translator.stop(), [translator]);
-  return translator;
-}
-
-export const useWriter = () => useEffect(holdWriter, []);

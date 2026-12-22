@@ -1,28 +1,46 @@
 import type { Language } from "@/lib/ai/text/languages";
-import type { Translator } from "@/lib/ai/text/translator";
+import { ToolError } from "@/lib/errors";
 import type { TaskContext } from "@/lib/use-task";
+import { ask } from "./client";
+import { estimateTokens, REQUEST_TOKENS } from "./protocol";
 import { splitSentences } from "./text";
 
-/** Translates line by line and sentence by sentence, keeping line breaks, list marks and headings. */
-export async function translateText(text: string, from: Language, to: Language, translator: Translator, context: TaskContext, onDraft?: (text: string) => void): Promise<string> {
-  // Languages written without spaces do not get one between sentences either.
-  const space = to === "zh" || to === "ja" ? "" : " ";
-  const pieces: { before: string; text: string }[] = [];
-  for (const [i, line] of text.split("\n").entries()) {
-    const [mark] = /^\s*(?:(?:[-*•◦▪]|#{1,6}|\d{1,3}[.)])\s+)?/.exec(line) ?? [""];
-    let before = (i ? "\n" : "") + mark;
-    for (const sentence of splitSentences(line.slice(mark.length), from).map((part) => part.trim()).filter(Boolean)) {
-      pieces.push({ before, text: sentence });
-      before = space;
+/** Splits a long text at line ends, or at sentence ends in very long lines. The pieces join up to the original. */
+export function splitForRequests(text: string, language: Language, limit: number): string[] {
+  const units = text.split(/(?<=\n)/).flatMap((line) => (estimateTokens(line) <= limit ? [line] : splitSentences(line, language)))
+    // A "sentence" can still be too long, for example a table without any full stops.
+    .flatMap((unit) => (estimateTokens(unit) <= limit ? [unit] : (unit.match(new RegExp(`[^]{1,${Math.floor(limit * 0.9)}}(?:\\s|$)|[^]{1,${Math.floor(limit * 0.9)}}`, "gu")) ?? [])));
+  const parts: string[] = [];
+  let size = Infinity;
+  for (const unit of units) {
+    const next = estimateTokens(unit);
+    if (size + next > limit) {
+      parts.push("");
+      size = 0;
     }
-    if (!pieces.length || line.slice(mark.length).trim() === "") pieces.push({ before, text: "" });
+    parts[parts.length - 1] += unit;
+    size += next;
   }
-  const wanted = pieces.flatMap(({ text: piece }, i) => (/\p{L}/u.test(piece) ? [i] : []));
-  const build = (done: string[]) => {
-    const results = new Map(done.map((result, i) => [wanted[i], result.trim()]));
-    const upTo = done.length < wanted.length ? (wanted[done.length] ?? 0) : pieces.length;
-    return pieces.slice(0, upTo).map((piece, i) => piece.before + (results.get(i) ?? piece.text)).join("");
-  };
-  const result = await translator.translate(wanted.map((i) => pieces[i].text), from, to, context, onDraft && ((done) => onDraft(build(done))));
-  return build(result);
+  return parts;
+}
+
+/** Long texts are translated part by part. The layout around each part is kept by the code. */
+export async function translateText(text: string, from: Language, to: Language, context: TaskContext, onDraft: (text: string) => void): Promise<string> {
+  const parts = splitForRequests(text, from, REQUEST_TOKENS.translate - 50);
+  let result = "";
+  for (const [i, part] of parts.entries()) {
+    const [, before, core, after] = /^(\s*)([^]*?)(\s*)$/.exec(part) ?? ["", "", part, ""];
+    if (!/\p{L}/u.test(core)) {
+      result += part;
+      continue;
+    }
+    context.report(parts.length > 1 ? `Translating part ${i + 1} of ${parts.length}` : "Translating", parts.length > 1 ? i / parts.length : undefined);
+    const done = result + before;
+    const { text: translated, cut } = await ask({ kind: "translate", text: core, from, to }, context, (draft) => onDraft(done + draft));
+    if (cut) throw new ToolError("The translation stopped before the end. Try again with a shorter text.");
+    // Languages written without spaces do not get one between sentences either.
+    result = done + translated.trim() + (/^ +$/.test(after) && (to === "zh" || to === "ja") ? "" : after);
+    onDraft(result);
+  }
+  return result;
 }

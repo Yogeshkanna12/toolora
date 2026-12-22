@@ -1,6 +1,6 @@
 # Toolora
 
-Free everyday tools that run in the browser. No accounts, ads or uploads.
+Free everyday tools. No accounts or ads. Files are processed in the browser; only the AI text tools send text to a server.
 The name is set once, in `src/config/site.ts`.
 
 ## Run it
@@ -21,15 +21,17 @@ npm run build && npm start
 
 The tests open the real site in Chromium, convert real files and inspect the
 downloads. On a new machine run `npx playwright install chromium` once.
-The AI tests run real models, so run those one at a time: `npx playwright test ai- --workers=1`.
+The photo and video tests run real models, so run those one at a time: `npx playwright test ai-photo ai-video --workers=1`.
 `python3 tests/make_fixtures.py tests/fixtures` rebuilds the sample files.
 
 ## Settings
 
-Copy `.env.example` to `.env.local`. Both are optional, but set them before launch.
+Copy `.env.example` to `.env.local`. On a host such as Vercel, add the same names as environment variables.
 
 - `NEXT_PUBLIC_SITE_URL`: used for canonical links, the sitemap and share images.
 - `NEXT_PUBLIC_CONTACT_EMAIL`: shown on the contact page, which says no address is published until this is set.
+- `GROQ_API_KEY`: a key from [Groq](https://console.groq.com/keys). Without it the AI text tools say they are not set up yet. Keep it out of git and never give it a `NEXT_PUBLIC_` name.
+- `GROQ_MODEL`: optional, `openai/gpt-oss-120b` by default.
 
 ## Where things are
 
@@ -43,12 +45,14 @@ src/features/image/  Compress, resize and convert, on one shared workspace
 src/features/photo/  AI photo tools
 src/features/video/  AI video tools
 src/features/assistant/  AI text tools
+src/app/api/assistant/   The one server route: checks a request and streams the answer
+src/server/assistant/    Prompts, limits and the AI provider. Never reaches the browser
 src/lib/ai/          Runs the models in a background worker
 public/models/       The models, with their licences in LICENSES.md
 tests/           Browser and unit tests, sample files
 ```
 
-There is no server or database. Pages are static and the document code
+There is no database, and one server route, for the AI text tools. Pages are static and the document code
 (pdf-lib, PDF.js, docx) and the AI models are only downloaded when someone uses a tool. Three.js is
 only downloaded for the homepage introduction.
 
@@ -56,12 +60,13 @@ only downloaded for the homepage introduction.
 
 `next.config.ts` sends a Content Security Policy with
 `connect-src 'self' blob: data:`. It is what stops a document from being sent
-elsewhere, even by a compromised dependency. Adding analytics or an API there
+elsewhere, even by a compromised dependency. The AI text tools do not change it: the browser talks to
+`/api/assistant` on this site, and the server talks to Groq. Adding analytics or an API there
 changes the promise made on the site, so update the wording too.
 
 ## The AI tools
 
-Openly available models run in the visitor's browser. Photos and video use ONNX Runtime Web. There is
+For photos and videos, openly available models run in the visitor's browser. They and video use ONNX Runtime Web. There is
 no API, key or usage fee, and no photo or video is sent anywhere.
 
 | Tool | Models | First download |
@@ -86,17 +91,19 @@ after the first use, and checked against the hashes in `public/models/manifest.j
 
 ### Text tools
 
-| Tool | Models | First download |
-| --- | --- | --- |
-| Text Summarizer, Writing, Explain | Gemma 3 1B (writes), Firefox Translations for other languages | 569 MB, once for all of them |
-| Proofreading | Harper (rules), plus Gemma for the thorough check | 8 MB quick, 569 MB thorough |
-| Translator | Firefox Translations | 15 to 38 MB per direction, two of them between two foreign languages |
+Nothing is downloaded. The browser sends one task to `/api/assistant`, which adds the prompt, calls Groq and streams the answer back.
 
-- `src/lib/ai/text/writer.ts` holds the one language model all tools share. It uses WebGPU where
-  there is one, otherwise the processor, and leaves memory 30 seconds after the last tool closes.
-- One new visitor of these tools downloads about 0.6 GB. **Check your host's bandwidth and total size limits before launch.**
-- Gemma has its own terms, see `public/models/LICENSES.md`. Its prohibited uses also apply to visitors, so keep the link in the interface.
-- To add a language, pack it with `scripts/models/build_text.py pairs` and add it to `src/lib/ai/text/languages.ts`. Have a speaker check it first.
+- **The key and the prompts stay on the server.** The route only knows six tasks, so it cannot be used as a free general-purpose AI.
+- **Nothing is stored or logged.** Only the kind of failure is written to the log. Visitors agree once before their first text is sent (`useConsent` in `parts.tsx`).
+- **Limits:** 30 requests a minute and 300 a day per address (`limit.ts`). Each server instance counts for itself, so also set a spending limit at Groq. Request sizes are in `protocol.ts` and fit Groq's free plan.
+- **Another provider** means changing `src/server/assistant/provider.ts` only.
+- Before launch, look at Data Controls in the Groq console. Zero Data Retention there stops Groq from keeping text at all. Update the wording on the site if you turn it on.
+- Quick proofreading (Harper), quotes, warnings, language detection and reading documents still happen in the browser.
+
+**Check the real AI.** The tests use a stand-in (`tests/fake-provider.mjs`), so they say nothing about the quality of answers. After changing a prompt or model, try each tool with a real key.
+
+The former in-browser models are still in `public/models/text` and `src/lib/ai/text/{writer,translator,files}.ts`. No page uses them.
+They stay until the quality of the new answers has been checked, and can then be deleted, about 1.1 GB.
 
 ## Add a tool
 
@@ -124,9 +131,9 @@ Remove the matching `planned` entry in `src/config/categories.ts`.
 - **Summarizer and Assistant** quote what was said instead of writing new text. They do not see the picture. Questions must be in English.
 - **Highlights** are ranked by speech, loudness and movement. The tool does not know what is funny or important to you.
 - **Video export** writes MP4 where the browser can encode H.264 and AAC, otherwise WebM. Videos can be up to 1 GB and 60 minutes.
-- **Text Summarizer, Writing, Proofreading and Explain** use a small language model. It writes well but knows little, and can be wrong. Names and numbers that are not in the visitor's text are pointed out where a text was given.
-- **Explain** asks the model the same thing five times and holds back when the answers differ. That catches most invented subjects, not every wrong detail. It works in English only.
-- **Proofreading** is for English. It misses some mistakes (it repaired 19 of our 25 test sentences) and keeps a sentence as it was when a correction would change its meaning.
+- **AI text tools** need a connection and stop working when Groq is down or the plan's limit is reached. They can be wrong. Names and numbers that are not in the visitor's text are pointed out where a text was given.
+- **Explain** cannot look things up, and says so for recent events. It works in English only.
+- **Proofreading** is for English. It can miss mistakes, and keeps a sentence as it was when a correction would change its meaning.
 - **Long texts** are summarised from their most informative sentences, so a side remark can be left out.
 - **Translator** has twelve languages. Between two that are not English it goes through English, which loses some nuance.
 - **WebGPU** for the text tools could not be tested on the build machine. If it fails, the processor takes over.

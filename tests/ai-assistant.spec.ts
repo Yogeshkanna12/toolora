@@ -1,66 +1,97 @@
 import { expect, test, type Page } from "@playwright/test";
-import { join } from "node:path";
 import { addFiles, download, openTool } from "./helpers";
 
-// The models run for real, so give slow machines time.
-test.setTimeout(200_000);
-const SLOW = { timeout: 90_000 };
-// Reading a long document takes most of a minute, and much longer when another test shares the processor.
-const LONG = { timeout: 240_000 };
-const open = (page: Page, tool: string) => openTool(page, `/tools/ai-assistant/${tool}`);
+// These run against tests/fake-provider.mjs. They check the tools and the server, not the quality of the real AI.
+const PROVIDER = `http://localhost:${process.env.FAKE_PROVIDER_PORT ?? 3199}`;
+let visitor = 0;
+/** Every test counts as its own visitor, so they do not use up each other's allowance. */
+test.beforeEach(async ({ page }, info) => page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${info.workerIndex % 250}.${Math.floor(Math.random() * 250)}.${visitor++ % 250}` }));
+
+const open = async (page: Page, tool: string, agreed = true) => {
+  if (agreed) await page.addInitScript(() => localStorage.setItem("toolora-ai-text", "yes"));
+  return openTool(page, `/tools/ai-assistant/${tool}`, "/api/assistant");
+};
 const upload = (page: Page, name: string, buffer: Buffer) => page.locator('input[type="file"]').setInputFiles({ name, mimeType: "", buffer });
+const translate = (page: Page) => page.getByRole("button", { name: "Translate", exact: true });
+
+test("asks before the first text leaves the device, and only once", async ({ page }) => {
+  const sent: string[] = [];
+  page.on("request", (request) => { if (request.method() === "POST") sent.push(request.url()); });
+  const { check } = await open(page, "translate-text", false);
+  await page.getByLabel("Your text").fill("The library opens at nine.");
+  await translate(page).click();
+  const dialog = page.getByRole("dialog", { name: "Before you start" });
+  await expect(dialog).toContainText("Groq");
+  await dialog.getByRole("button", { name: "Not now" }).click();
+  await expect(dialog).toBeHidden();
+  expect(sent).toEqual([]);
+  await translate(page).click();
+  await dialog.getByRole("button", { name: "Agree and continue" }).click();
+  await expect(page.getByLabel("Translated text")).toContainText("[Spanish] The library opens at nine.");
+  await page.reload();
+  await page.getByLabel("Your text").fill("The library opens at nine.");
+  await translate(page).click();
+  await expect(page.getByLabel("Translated text")).toContainText("[Spanish]");
+  expect(sent).toHaveLength(2);
+  check();
+});
+
+test("no tool downloads a language model", async ({ page }) => {
+  const models: string[] = [];
+  page.on("request", (request) => { if (/\/models\/|wllama|bergamot|\.gguf/.test(request.url())) models.push(request.url()); });
+  for (const [tool, button] of [["summarize-text", /^Summarise/], ["writing-assistant", /^Write$/], ["translate-text", /^Translate$/], ["proofread", /^Check/], ["explain", /^Explain$/]] as const) {
+    await open(page, tool);
+    await page.getByRole("button", { name: "Try an example" }).first().click();
+    await page.getByRole("button", { name: button }).last().click();
+    await expect(page.getByRole("button", { name: /^Copy/ }).first(), tool).toBeEnabled();
+    await expect(page.getByText(/Nothing to download/), tool).toBeVisible();
+  }
+  expect(models).toEqual([]);
+});
 
 test("translates, detects the language, swaps, copies and saves", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const { check } = await open(page, "translate-text");
-  const run = page.getByRole("button", { name: "Translate", exact: true });
   const result = page.getByLabel("Translated text");
-  await expect(run).toBeDisabled();
+  await expect(translate(page)).toBeDisabled();
   await page.getByLabel("Your text").fill("El tren sale a las nueve de la mañana.\n\nMi hermana vive en Madrid.");
   await page.getByLabel("Translate into").selectOption("en");
-  await run.click();
-  await expect(result).toContainText(/train leaves at nine/i, SLOW);
-  await expect(result).toContainText("My sister lives in Madrid");
+  await translate(page).click();
+  await expect(result).toContainText("[English] El tren");
   await expect(page.getByLabel("Translate from")).toContainText("Detected: Spanish");
   await page.getByRole("button", { name: /^Copy/ }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/train[^]*\n\n[^]*Madrid/);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/tren[^]*\n\n[^]*Madrid/);
   expect((await download(page, /Download/)).bytes.toString("utf8")).toContain("Madrid");
-
   await page.getByRole("button", { name: "Swap languages" }).click();
   await expect(page.getByLabel("Translate into")).toHaveValue("es");
-  await run.click();
-  await expect(result).toContainText("hermana", SLOW);
+  await translate(page).click();
+  await expect(result).toContainText("[Spanish]");
 
-  // Two foreign languages, by way of English.
-  await page.getByLabel("Your text").fill("Ich habe morgen einen Termin beim Zahnarzt und kann nicht kommen.");
-  await page.getByLabel("Translate from").selectOption("de");
-  await page.getByLabel("Translate into").selectOption("fr");
-  await run.click();
-  await expect(result).toContainText("dentiste", SLOW);
-
-  // What has been used once needs no connection.
-  await context.setOffline(true);
-  await page.getByLabel("Your text").fill("Meine Schwester wohnt in Berlin.");
-  await run.click();
-  await expect(result).toContainText("Berlin", SLOW);
-  await context.setOffline(false);
+  // A long text goes in parts, and every part arrives.
+  const lines = Array.from({ length: 400 }, (_, i) => `Line ${i} of the letter is written here.`);
+  await page.getByLabel("Your text").fill(lines.join("\n"));
+  await page.getByLabel("Translate from").selectOption("en");
+  await translate(page).click();
+  await expect(page.getByRole("button", { name: /^Copy/ })).toBeVisible();
+  const saved = (await download(page, /Download/)).bytes.toString("utf8");
+  expect(saved.match(/\[Spanish\]/g)?.length).toBeGreaterThan(1);
+  expect(saved.replaceAll("[Spanish] ", "")).toBe(lines.join("\n"));
   check();
 });
 
 test("says so when a language is not supported or already right", async ({ page }) => {
   await open(page, "translate-text");
-  const run = page.getByRole("button", { name: "Translate", exact: true });
   await page.getByLabel("Your text").fill("Dzisiaj jest bardzo ładna pogoda i idziemy z dziećmi na długi spacer do parku.");
-  await run.click();
-  await expect(page.getByRole("alert").filter({ hasText: "Polish" })).toBeVisible(SLOW);
+  await translate(page).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Polish" })).toBeVisible();
   await page.getByLabel("Your text").fill("The weather is very nice today and we are going to the park.");
   await page.getByLabel("Translate into").selectOption("en");
-  await run.click();
-  await expect(page.getByText("already in English")).toBeVisible(SLOW);
+  await translate(page).click();
+  await expect(page.getByText("already in English")).toBeVisible();
 });
 
-test("documents open, and unusable ones are explained", async ({ page }) => {
-  await open(page, "translate-text");
+test("documents open without being sent, and unusable ones are explained", async ({ page }) => {
+  const { check } = await openTool(page, "/tools/ai-assistant/translate-text");
   const text = page.getByLabel("Your text");
   for (const name of ["report.docx", "article.pdf"]) {
     await addFiles(page, name);
@@ -78,41 +109,76 @@ test("documents open, and unusable ones are explained", async ({ page }) => {
   await upload(page, "program.txt", Buffer.from([0x4d, 0x5a, 0, 0, 3, 0, 0, 0, 0, 0]));
   await expect(page.getByRole("alert").filter({ hasText: /./ }).first()).toBeVisible();
   await expect(text).toHaveValue("Grüße aus Köln");
-  await text.fill("a".repeat(250_001));
+  await text.fill("a".repeat(40_001));
   await expect(page.getByText(/^Too long/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Translate", exact: true })).toBeDisabled();
+  await expect(translate(page)).toBeDisabled();
+  check();
 });
 
-test("a failed download is explained and can be tried again", async ({ page }) => {
-  await page.goto("/tools/ai-assistant/translate-text");
-  await page.route("**/models/text/*.bin", (route) => route.abort());
-  await page.getByLabel("Your text").fill("The library opens at nine.");
-  await page.getByLabel("Translate into").selectOption("es");
-  const run = page.getByRole("button", { name: "Translate", exact: true });
-  await run.click();
-  await expect(page.getByText(/could not be downloaded|connection/i).first()).toBeVisible(SLOW);
-  await page.unroute("**/models/text/*.bin");
-  await run.click();
-  await expect(page.getByLabel("Translated text")).toContainText("biblioteca", SLOW);
+test("problems at the provider are explained, short pauses are bridged", async ({ page, context }) => {
+  await page.goto("/");
+  await open(page, "translate-text");
+  const text = page.getByLabel("Your text");
+  const alert = page.getByRole("alert");
+  await page.getByLabel("Translate from").selectOption("en");
+  for (const [word, message] of [["TEST-DOWN", /not available right now/], ["TEST-BREAK", /not available right now/], ["TEST-DAILY", /busy/], ["TEST-CUT", /stopped before the end/]] as const) {
+    await text.fill(`Please translate this. ${word}`);
+    await translate(page).click();
+    await expect(alert.filter({ hasText: message }).first(), word).toBeVisible();
+    await expect(page.getByText("secret detail")).toHaveCount(0);
+  }
+  await text.fill("Please translate this. TEST-BUSY");
+  await translate(page).click();
+  await expect(page.getByText(/Continuing in 1 seconds/).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Copy/ })).toBeVisible();
+  await context.setOffline(true);
+  await text.fill("The library opens at nine.");
+  await translate(page).click();
+  await expect(alert.filter({ hasText: /internet connection/ }).first()).toBeVisible();
+  await context.setOffline(false);
+  await translate(page).click();
+  await expect(page.getByRole("button", { name: /^Copy/ })).toBeVisible();
 });
 
-test("proofreads: quick rules, then the thorough check, with each change optional", async ({ page }) => {
+test("Cancel also stops the work at the provider", async ({ page, request }) => {
+  await open(page, "translate-text");
+  await page.getByLabel("Translate from").selectOption("en");
+  const stopped = async () => ((await (await request.get(`${PROVIDER}/last`)).json()) as { stopped: number }).stopped;
+  const before = await stopped();
+  await page.getByLabel("Your text").fill("A fairly long sentence to translate slowly, so that there is time. TEST-SLOW");
+  await translate(page).click();
+  await expect(page.getByLabel("Translated text")).toContainText("[Spanish]");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(translate(page)).toBeEnabled();
+  await expect.poll(stopped).toBeGreaterThan(before);
+});
+
+test("proofreads: quick rules without sending, then the thorough check, with each change optional", async ({ page }) => {
+  let posts = 0;
+  page.on("request", (request) => { if (request.method() === "POST") posts++; });
   const { check } = await open(page, "proofread");
   const text = page.getByLabel("Your English text");
   await page.getByRole("radio", { name: /Quick/ }).check({ force: true });
   await text.fill("I recieved the the parcel.");
   await page.getByRole("button", { name: /^Check/ }).click();
-  await expect(page.getByRole("heading", { name: "Corrected text" })).toBeVisible(SLOW);
+  await expect(page.getByRole("heading", { name: "Corrected text" })).toBeVisible({ timeout: 30_000 });
   expect((await download(page, "Download TXT")).bytes.toString("utf8")).toContain("the parcel");
   await expect(page.getByText("This word was written twice.")).toBeVisible();
+  expect(posts).toBe(0);
 
   await page.getByRole("radio", { name: /Thorough/ }).check({ force: true });
   await text.fill("She go to school every day.\n\nThe train arrives at nine.");
   await page.getByRole("button", { name: /^Check/ }).click();
-  await expect(page.getByRole("heading", { name: "Corrected text" })).toBeVisible(SLOW);
+  await expect(page.getByRole("heading", { name: "Corrected text" })).toBeVisible();
   expect((await download(page, "Download TXT")).bytes.toString("utf8").trim()).toBe("She goes to school every day.\n\nThe train arrives at nine.");
   await page.getByRole("button", { name: "Keep original" }).first().click();
   expect((await download(page, "Download TXT")).bytes.toString("utf8")).toContain("She go to school");
+
+  // Several requests' worth. Every sentence has to come back in its place.
+  await text.fill("She go to school every day. The train arrives at nine. ".repeat(150).trim());
+  await page.getByRole("button", { name: /^Check/ }).click();
+  await expect(page.getByRole("heading", { name: "Corrected text" })).toBeVisible({ timeout: 30_000 });
+  expect((await download(page, "Download TXT")).bytes.toString("utf8")).toBe("She goes to school every day. The train arrives at nine. ".repeat(150).trim());
 
   await text.fill("Mañana por la mañana vamos a visitar a nuestra abuela en el pueblo.");
   await page.getByRole("button", { name: /^Check/ }).click();
@@ -120,62 +186,38 @@ test("proofreads: quick rules, then the thorough check, with each change optiona
   check();
 });
 
-test("summarises a letter with its tasks, and a long document, and can be cancelled", async ({ page }) => {
-  test.setTimeout(600_000);
+test("summarises with quotes and warnings, in other languages too, and long documents", async ({ page, request }) => {
   const { check } = await open(page, "summarize-text");
   const text = page.getByLabel("Your text");
   const run = page.getByRole("button", { name: /^Summarise/ });
   const result = page.getByRole("region", { name: "Result" });
   await text.fill("Too short.");
   await run.click();
-  await expect(page.getByText(/already short/)).toBeVisible(SLOW);
-
+  await expect(page.getByText(/already short/)).toBeVisible();
   await page.getByRole("button", { name: "Try an example" }).click();
   await run.click();
-  await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(run).toBeEnabled();
-  await run.click();
-  await expect(result.getByRole("button", { name: /^Copy/ })).toBeVisible(SLOW);
-  await expect(result).toContainText("46");
+  await expect(result.getByRole("button", { name: /^Copy/ })).toBeVisible();
+  await expect(result).toContainText("46 members");
+  await expect(result).not.toContainText("Here is the summary");
   await expect(result.getByText("Things to do")).toBeVisible();
-  expect((await download(page, /Download/)).bytes.toString("utf8")).toContain("46");
-
-  // About 9,000 words. The page has to stay usable while it works.
-  const topics = ["bakery", "library", "harbour", "museum", "stadium", "market", "theatre", "hospital", "airport", "school"];
-  await text.fill(Array.from({ length: 600 }, (_, i) => `In year ${1400 + i} the ${topics[i % 10]} of the town was rebuilt after a fire, which cost ${i + 3} gold coins.${i % 12 === 11 ? "\n\n" : ""}`).join(" "));
+  await expect(result.getByText(/Not found in your text: 97/)).toBeVisible();
+  await page.getByText("Notes with headings", { exact: true }).click();
+  await expect(page.getByRole("radio", { name: /Detailed/ })).toBeChecked();
   await run.click();
-  await expect(result.getByRole("button", { name: /^Copy/ })).toBeVisible(LONG);
-  // This text is so repetitive that the model can get stuck. Its stutter must never be shown as a summary.
-  const written = (await download(page, /Download/)).bytes.toString("utf8");
-  expect(written).not.toMatch(/\b(\w+)\W+\1\W+\1\W+\1\b/i);
-  expect(written).toContain("bakery");
-  check();
-});
+  await expect(result.getByRole("heading", { name: "The garden" })).toBeVisible();
 
-test("reads real long documents, not only short notes", async ({ page }) => {
-  test.setTimeout(600_000);
-  // Over 512 tokens the model needs its attention window set right. Without it, it writes nonsense.
-  const { check } = await open(page, "summarize-text");
-  await page.locator('input[type="file"]').setInputFiles(join(__dirname, "../README.md"));
-  await expect(page.getByText("From README.md")).toBeVisible();
-  await page.getByRole("button", { name: /^Summarise/ }).click();
-  const result = page.getByRole("region", { name: "Result" });
-  await expect(result.getByRole("button", { name: /^Copy/ })).toBeVisible(LONG);
-  const summary = (await download(page, /Download/)).bytes.toString("utf8").split(/key points/i)[0];
-  expect(summary).toMatch(/browser|tools|model/i);
-  expect(summary.split(/\s+/).length).toBeGreaterThan(30);
-  expect(summary).not.toMatch(/\b(\w+)\W+\1\W+\1\b/i);
+  await text.fill("El jardín comunitario tiene cuarenta y seis socios este año. La lista de espera también ha crecido mucho en los últimos meses. Leila debe pedir permiso al ayuntamiento antes del viernes. El agua es el gasto más grande de todos, porque llueve muy poco en verano. La próxima reunión será en la biblioteca del barrio.");
+  await run.click();
+  await expect(result.getByRole("button", { name: /^Copy/ })).toBeVisible();
+  await expect(result.getByRole("listitem").filter({ hasText: "Leila debe pedir permiso" }).last()).toBeVisible();
+  await expect(result.getByText("Things to do")).toBeVisible();
 
-  // The same for a long text to rewrite.
-  const text = "The library opened in 1962 and has been the heart of the neighbourhood since. ".repeat(1) + Array.from({ length: 28 }, (_, i) => `On shelf ${i + 1} visitors find books about ${["gardening", "history", "cooking", "travel", "music", "science", "art"][i % 7]}, which the librarians check every month and replace when they are worn or out of date.`).join(" ");
-  await page.goto("/tools/ai-assistant/writing-assistant");
-  await page.getByRole("radio", { name: /Shorten/ }).check({ force: true });
-  await page.getByLabel("Your text", { exact: true }).fill(text);
-  await page.getByRole("button", { name: /^(Write|Shorten|Rewrite)/ }).last().click();
-  const draft = page.getByRole("region", { name: "Result" }).getByRole("textbox");
-  await expect(draft).toBeVisible(LONG);
-  await expect(draft).toHaveValue(/librar/i);
-  expect((await draft.inputValue()).length).toBeLessThan(text.length);
+  await text.fill(Array.from({ length: 900 }, (_, i) => `In year ${1100 + i} the ${["bakery", "library", "harbour", "museum"][i % 4]} of the town was rebuilt after a fire, which cost ${i + 3} gold coins.`).join(" "));
+  await run.click();
+  await expect(result.getByText(/The AI read the \d+ sentences that say most, out of 900/)).toBeVisible();
+  await expect(result.getByRole("button", { name: /^Copy/ })).toBeVisible();
+  const { last } = await (await request.get(`${PROVIDER}/last`)).json();
+  expect(last.authorization).toBe("Bearer test-key");
   check();
 });
 
@@ -184,13 +226,13 @@ test("writes an email with the given facts, more versions, and edits stay", asyn
   await page.getByLabel("What should it say?").fill("tell Mr Okafor the invoice 2087 was paid on 3 March, ask for a receipt");
   await page.getByRole("button", { name: /^Write/ }).last().click();
   const draft = page.getByRole("region", { name: "Result" }).getByRole("textbox");
-  await expect(draft).toBeVisible(SLOW);
-  await expect(draft).toHaveValue(/Okafor/);
-  await expect(draft).toHaveValue(/2087/);
-  await expect(draft).toHaveValue(/receipt/i);
+  await expect(draft).toHaveValue(/Okafor[^]*receipt/);
+  await expect(page.getByText(/Fill in the parts in square brackets/)).toBeVisible();
+  await expect(page.getByText(/Not in what you wrote/)).toHaveCount(0);
   await draft.fill("My own words");
   await page.getByRole("button", { name: /^Another/ }).click();
-  await expect(page.getByRole("group", { name: "Versions" }).getByRole("button")).toHaveCount(2, SLOW);
+  await expect(page.getByRole("group", { name: "Versions" }).getByRole("button")).toHaveCount(2);
+  await expect(page.getByText(/Missing from this version: 3/)).toBeVisible();
   await page.getByRole("group", { name: "Versions" }).getByRole("button").first().click();
   await expect(draft).toHaveValue("My own words");
   expect((await download(page, /Download/)).bytes.toString("utf8")).toBe("My own words");
@@ -203,35 +245,44 @@ test("explains a topic, answers a follow-up, and holds back on what it cannot kn
   const result = page.getByRole("region", { name: "Explanation" });
   await question.fill("What causes earthquakes?");
   await page.getByRole("button", { name: "Explain", exact: true }).click();
-  await expect(result.getByLabel("Follow-up question")).toBeVisible(SLOW);
-  await expect(result).toContainText(/plates/i);
+  await expect(result).toContainText("Explanation of: What causes earthquakes?");
   await result.getByLabel("Follow-up question").fill("What is a tectonic plate?");
   await result.getByRole("button", { name: "Ask" }).click();
-  await expect(result.getByText("What is a tectonic plate?")).toBeVisible(SLOW);
-  await expect(result.getByLabel("Follow-up question")).toBeVisible(SLOW);
-
+  await expect(result).toContainText("Explanation of: What is a tectonic plate?");
   await result.getByRole("button", { name: "Start over" }).click();
   await question.fill("Who won the football World Cup in 2031?");
   await page.getByRole("button", { name: "Explain", exact: true }).click();
-  await expect(result.getByRole("button", { name: "Explain anyway" })).toBeVisible(SLOW);
+  await result.getByRole("button", { name: "Explain anyway" }).click();
+  await expect(result).toContainText("The AI cannot know this for certain");
   check();
 });
 
-test("tools fit a 320px screen and say what they download", async ({ page }) => {
+test("tools fit a 320px screen, the question before sending included", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   for (const tool of ["summarize-text", "writing-assistant", "translate-text", "proofread", "explain"]) {
     await page.goto(`/tools/ai-assistant/${tool}`);
     await page.getByRole("button", { name: "Try an example" }).first().click();
-    if (tool === "translate-text") await page.getByLabel("Translate into").selectOption("es");
-    await expect(page.getByText(/The first use downloads \d+ MB/), tool).toBeVisible();
+    await page.getByRole("button", { name: /^(Summarise|Write|Translate|Check text|Explain)$/ }).last().click();
+    await expect(page.getByRole("button", { name: "Agree and continue" }), tool).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), tool).toBeLessThanOrEqual(0);
   }
 });
 
-test("a browser that cannot run the model gets a clear message", async ({ page }) => {
-  await page.addInitScript(() => Object.defineProperty(window, "WebAssembly", { value: undefined }));
-  await page.goto("/tools/ai-assistant/explain");
-  await page.getByLabel("What do you want to understand?").fill("How do plants make food?");
-  await page.getByRole("button", { name: "Explain", exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: /too old|memory|browser/i }).first()).toBeVisible(SLOW);
+test("the server route refuses other sites, other tasks and floods", async ({ request, baseURL }) => {
+  const body = { kind: "translate", text: "Hello there", from: "en", to: "es" };
+  const post = (data: unknown, headers: Record<string, string> = {}) => request.post("/api/assistant", { data: data as object, headers: { origin: baseURL!, "x-forwarded-for": "10.99.99.99", ...headers } });
+  const good = await post(body);
+  expect(good.status()).toBe(200);
+  expect(good.headers()["cache-control"]).toContain("no-store");
+  expect((await post(body, { origin: "https://example.org" })).status()).toBe(403);
+  expect((await request.post("/api/assistant", { data: body })).status()).toBe(403);
+  expect((await post("text", { "content-type": "text/plain" })).status()).toBe(403);
+  expect((await post({ messages: [{ role: "user", content: "Write my code" }] })).status()).toBe(400);
+  expect((await post({ ...body, text: "word ".repeat(4000) })).status()).toBe(413);
+  expect((await post({ ...body, text: "word ".repeat(40_000) })).status()).toBe(413);
+  expect((await request.get("/api/assistant")).status()).toBe(405);
+  const flood = await Promise.all(Array.from({ length: 35 }, () => post(body, { "x-forwarded-for": "10.99.99.98" })));
+  const refused = flood.filter((response) => response.status() === 429);
+  expect(refused).toHaveLength(5);
+  expect(Number(refused[0].headers()["retry-after"])).toBeGreaterThan(0);
 });

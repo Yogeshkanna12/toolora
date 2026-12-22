@@ -57,7 +57,7 @@ export const categories: Category[] = [
     id: "ai-assistant",
     name: "AI Everyday Assistant",
     shortName: "AI assistant",
-    description: "Summarise, write, translate, proofread and understand text, privately on your own device.",
+    description: "Summarise, write, translate, proofread and understand text. Ready at once, nothing to install.",
     href: "/tools/ai-assistant",
     planned: [],
   },

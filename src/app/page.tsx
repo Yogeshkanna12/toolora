@@ -30,9 +30,9 @@ const reasons = [
 ];
 
 const privacyFacts = [
-  "Files are opened, processed and saved in your browser's memory, including by the AI tools.",
+  "Files are opened, processed and saved in your browser's memory, including by the AI photo and video tools.",
   "The site's security policy tells your browser to refuse connections to other servers, so a file cannot be sent to one.",
-  "AI models are downloaded from this site the first time you use them, then kept in your browser. The traffic only goes one way.",
+  "The AI text tools are the exception. They send the text you enter, never the file, to our AI provider Groq, and ask you before the first time. We do not store it.",
   "There are no analytics scripts, tracking cookies or accounts.",
   "Closing the page, or pressing Start over, discards the file.",
 ];

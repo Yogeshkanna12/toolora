@@ -1,6 +1,7 @@
 import { proofread, type Dialect, type Finding } from "@/lib/ai/text/proofreader";
-import { countTokens, prepareWriter, write, type Message } from "@/lib/ai/text/writer";
 import type { TaskContext } from "@/lib/use-task";
+import { askJson } from "./client";
+import { estimateTokens, REQUEST_TOKENS } from "./protocol";
 import { compare, likeness, splitSentences, type Piece } from "./text";
 
 export interface Change {
@@ -34,23 +35,6 @@ const KINDS: Record<string, string> = {
   Agreement: "Grammar", Grammar: "Grammar", BoundaryError: "Spelling", Eggcorn: "Word choice", Malapropism: "Word choice", Usage: "Word choice", WordChoice: "Word choice",
   WordOrder: "Word order", Spelling: "Spelling", Typo: "Spelling", Capitalization: "Capital letters", Punctuation: "Punctuation", Repetition: "Repeated word", Formatting: "Punctuation",
 };
-
-const PROMPT = "Correct the grammar, spelling and punctuation of the text. Change as little as possible. Keep the meaning, the words and the tone. If the text is already correct, repeat it unchanged. Reply with the corrected text only.";
-const EXAMPLES: [string, string][] = [
-  ["She go to school every days.", "She goes to school every day."],
-  ["I'll see you at 5, ok?", "I'll see you at 5, ok?"],
-  ["Do you can help me with this", "Can you help me with this?"],
-  ["We was happy because he help us alot.", "We were happy because he helped us a lot."],
-  ["We're gonna be late, aren't we?", "We're gonna be late, aren't we?"],
-];
-
-const promptFor = (sentence: string): Message[] => [
-  ...EXAMPLES.flatMap(([before, after], i): Message[] => [
-    { role: "user", content: (i ? "" : `${PROMPT}\n\n`) + before },
-    { role: "assistant", content: after },
-  ]),
-  { role: "user", content: sentence },
-];
 
 /** Relaxed but correct English. It is the writer's choice. */
 const INFORMAL = /^(gonna|wanna|gotta|kinda|ok|okay|yeah|hey|dunno|lemme|gimme)$/i;
@@ -91,8 +75,8 @@ export function keepChoices(before: string, after: string, dialect: Dialect): st
 export function accept(before: string, answer: string, dialect: Dialect = "us"): string | null {
   const trimmed = before.trim();
   let after = answer.split("\n")[0].trim();
-  if (!after || EXAMPLES.some(([, example]) => example === after)) return null;
-  // The model types curly quotes. Keep the kind the writer used.
+  if (!after) return null;
+  // The AI types curly quotes. Keep the kind the writer used.
   if (!/[‘’“”]/.test(trimmed)) after = straight(after);
   if (digits(trimmed) !== digits(after)) return null;
   // Another sentence altogether. Mending it would give a mix of both.
@@ -226,6 +210,9 @@ export function applyRules(text: string, findings: Finding[], includeSpelling: b
   return result;
 }
 
+/** Room is left for the rules, which can make a sentence slightly longer. */
+const BATCH = REQUEST_TOKENS.proofread - 100;
+
 const REPEAT = /\b(\p{L}+)(\s+)\1\b/giu;
 
 export async function check(text: string, dialect: Dialect, deep: boolean, context: TaskContext, onDraft: (proof: Proof) => void): Promise<Proof> {
@@ -262,27 +249,32 @@ export async function check(text: string, dialect: Dialect, deep: boolean, conte
   if (!deep) return proof(false);
   onDraft(proof(false));
 
-  const todo = jobs.filter(({ piece }) => /\p{L}.*\s.*\p{L}/u.test(piece));
-  if (todo.length) await prepareWriter(context);
-  for (const [i, job] of todo.entries()) {
-    context.report(`Checking sentence ${i + 1} of ${todo.length}`, i / todo.length);
+  const todo = jobs.flatMap((job) => {
     const { piece, own } = job;
+    if (!/\p{L}.*\s.*\p{L}/u.test(piece)) return [];
     const [lead] = /^\s*(?:(?:[-*•]|\d+[.)])\s+)?/.exec(piece) ?? [""];
     const tail = /\s*$/.exec(piece)?.[0] ?? "";
     const core = piece.slice(lead.length, piece.length - tail.length);
-    if (!core || countTokens(core) > 400) continue;
-    // The rules go first where they are sure. Spelling is left to the model, which reads the context.
+    if (!core || estimateTokens(core) > BATCH) return [];
+    // The rules go first where they are sure. Spelling is left to the AI, which reads the context.
     const shifted = own.map((finding) => ({ ...finding, start: finding.start - lead.length, end: finding.end - lead.length })).filter((finding) => finding.start >= 0 && finding.end <= core.length);
-    const prepared = applyRules(core, shifted, false);
-    const { text: answer } = await write(promptFor(prepared), { maxTokens: Math.round(countTokens(prepared) * 1.6 + 30) }, context);
-    let corrected = accept(prepared, answer, dialect);
-    if (corrected === null) continue; // Not to be trusted, so the rules' version stays.
-    if (likeness(corrected, answer) < 1) {
-      // Something had to be put back. The mistake next to it may still be there, so the model gets one more try.
-      const again = await write(promptFor(corrected), { maxTokens: Math.round(countTokens(corrected) * 1.6 + 30) }, context);
-      corrected = accept(corrected, again.text, dialect) ?? corrected;
+    return [{ job, lead, tail, core, shifted, prepared: applyRules(core, shifted, false) }];
+  });
+  let next = 0;
+  while (next < todo.length) {
+    context.report("Checking every sentence", todo.length > 30 ? next / todo.length : undefined);
+    // Sentences travel together: the AI sees what comes before and after, and it is far quicker.
+    let size = 0;
+    const batch: typeof todo = [];
+    while (next < todo.length && batch.length < 60 && (size += estimateTokens(todo[next].prepared) + 1) <= BATCH) batch.push(todo[next++]);
+    const { corrections } = await askJson<{ corrections: { number: number; sentence: string }[] }>({ kind: "proofread", sentences: batch.map((item) => item.prepared), dialect }, context);
+    const answers = new Map(corrections.map(({ number, sentence }) => [number, sentence]));
+    for (const [i, { job, lead, tail, core, shifted, prepared }] of batch.entries()) {
+      const answer = answers.get(i);
+      const corrected = answer === undefined ? prepared : accept(prepared, answer, dialect);
+      if (corrected === null) continue; // Not to be trusted, so the rules' version stays.
+      job.result = { before: job.piece, after: lead + corrected + tail, changes: corrected === core ? [] : explainChanges(core, corrected, shifted) };
     }
-    job.result = { before: piece, after: lead + corrected + tail, changes: corrected === core ? [] : explainChanges(core, corrected, shifted) };
     onDraft(proof(false));
   }
   return proof(true);

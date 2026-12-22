@@ -8,13 +8,12 @@ import { ToolWorkspace } from "@/components/tools/ToolWorkspace";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { OptionGroup } from "@/components/ui/OptionGroup";
 import { detectLanguage, type Language } from "@/lib/ai/text/languages";
-import { routeOf } from "@/lib/ai/text/translator";
 import { cn } from "@/lib/cn";
 import { LIMITS } from "@/lib/constants";
 import { ToolError } from "@/lib/errors";
 import { useTask } from "@/lib/use-task";
 import { compose, type Form, type Task, type Version } from "../writing";
-import { Caution, CopyButton, DownloadButton, field, LanguageSelect, ModelNotice, panel, plainText, useTranslator, useWriter } from "./parts";
+import { Caution, CopyButton, DownloadButton, field, LanguageSelect, panel, plainText, ServiceNotice, useConsent } from "./parts";
 import { isTooLong, TextInput } from "./TextInput";
 
 const TASKS: { value: Task; label: string; hint: string }[] = [
@@ -53,8 +52,7 @@ export function WritingTool() {
   const [versions, setVersions] = useState<Version[]>([]);
   const [active, setActive] = useState(0);
   const { state, run, reset } = useTask<Version>();
-  const translator = useTranslator();
-  useWriter();
+  const { guard, dialog } = useConsent();
   const working = state.status === "working";
   const version = versions[active];
   const target = output === "same" ? language : output;
@@ -73,7 +71,7 @@ export function WritingTool() {
       if (!found.language && found.other) throw new ToolError(`This text seems to be in ${found.other}, which this tool does not handle reliably. Its languages are in the list on this page.`);
       const spoken = found.language ?? "en";
       setLanguage(spoken);
-      return compose({ task, form, input, language: spoken, output: output === "same" ? spoken : output, variation }, translator, context, setDraft);
+      return compose({ task, form, input, language: spoken, output: output === "same" ? spoken : output, variation }, context, setDraft);
     }).then((result) => {
       setDraft("");
       if (!result) return;
@@ -88,7 +86,7 @@ export function WritingTool() {
       main={
         <>
           <TextInput
-            label={task === "write" ? "What should it say?" : "Your text"} rows={task === "write" ? 5 : 8} upload={task !== "write"} limit={LIMITS.proofreadCharacters} disabled={working}
+            label={task === "write" ? "What should it say?" : "Your text"} rows={task === "write" ? 5 : 8} upload={task !== "write"} limit={LIMITS.writingCharacters} disabled={working}
             placeholder={task === "write" ? "Write the topic and the facts to include, in any order" : "Paste the text to change"} value={input} example={EXAMPLES[task]}
             onChange={(next) => { setInput(next); clear(); }}
           />
@@ -138,9 +136,9 @@ export function WritingTool() {
             </label>
           )}
           <LanguageSelect<Output> label="Language of the result" value={output} extra={[{ value: "same", label: "Same as my text" }]} disabled={working} onChange={(next) => { setOutput(next); clear(); }} />
-          <Button size="lg" className="w-full" disabled={working || !input.trim() || isTooLong(input, LIMITS.proofreadCharacters)} onClick={() => start(0)}>{versions.length ? "Start again" : task === "write" ? "Write" : "Rewrite"}</Button>
-          {target !== "en" && <p className="text-sm leading-relaxed text-muted">The model writes in English. The result is then translated on your device, so have someone who speaks the language check important texts.</p>}
-          <ModelNotice models={["writer", ...routeOf(language, "en"), ...routeOf("en", target)]} refresh={state.status} />
+          <Button size="lg" className="w-full" disabled={working || !input.trim() || isTooLong(input, LIMITS.writingCharacters)} onClick={() => guard(() => start(0))}>{versions.length ? "Start again" : task === "write" ? "Write" : "Rewrite"}</Button>
+          {target !== "en" && <p className="text-sm leading-relaxed text-muted">Have someone who speaks the language check important texts.</p>}
+          <div><ServiceNotice />{dialog}</div>
         </>
       }
     />

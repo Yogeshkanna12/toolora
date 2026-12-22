@@ -5,6 +5,7 @@ const isDev = process.env.NODE_ENV === "development";
 /**
  * The policy is a privacy control as much as a security one: `connect-src 'self'`
  * means the browser itself refuses to send a visitor's document to another host.
+ * The AI text tools send text to this site's own /api/assistant, which passes it on.
  */
 const contentSecurityPolicy = [
   "default-src 'self'",
