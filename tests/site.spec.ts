@@ -194,10 +194,15 @@ test("the person's head follows the pointer, and holds still when it stops", asy
   await page.mouse.move(width * 0.5, 300);
   await expect(head(page)).toHaveAttribute("data-frame", "20");
   expect(await picture()).toBe(forward);
-  // No turn to the right yet.
-  await page.mouse.move(width * 0.95, 300);
-  await page.waitForTimeout(300);
-  expect(await headFrame(page)).toBe(20);
+
+  // The same on the other side, and all the way across.
+  await page.mouse.move(width * 0.95, 300, { steps: 60 });
+  await expect(head(page)).toHaveAttribute("data-frame", "39");
+  const right = await picture();
+  expect(right).not.toBe(forward);
+  await page.mouse.move(width * 0.05, 300, { steps: 60 });
+  await expect(head(page)).toHaveAttribute("data-frame", "0");
+  expect(await picture()).not.toBe(right);
   expect(problems).toEqual([]);
 });
 
@@ -212,6 +217,8 @@ test("a finger turns the head, and the page still scrolls", async ({ browser }) 
   await touch("touchStart", 300);
   for (let x = 290; x >= 20; x -= 15) await touch("touchMove", x);
   await expect(head(page)).toHaveAttribute("data-frame", "0");
+  for (let x = 30; x <= 400; x += 15) await touch("touchMove", x);
+  await expect(head(page)).toHaveAttribute("data-frame", "39");
   await touch("touchEnd");
   await expect(head(page)).toHaveAttribute("data-frame", "20");
 
