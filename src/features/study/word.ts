@@ -1,3 +1,4 @@
+import { siteConfig } from "@/config/site";
 import type { Paragraph as WordParagraph } from "docx";
 
 /** A Word document from the simple Markdown that the tools write: headings, bullets, numbers and bold. */
@@ -12,5 +13,5 @@ export async function toWord(text: string, title: string): Promise<Blob> {
     if (bullet) return new Paragraph({ bullet: { level: /^\s{2,}/.test(line) ? 1 : 0 }, children: runs(bullet[1]) });
     return new Paragraph({ children: runs(line), spacing: { after: 120 } });
   });
-  return Packer.toBlob(new Document({ title, creator: "Toolora", styles: { default: { document: { run: { font: "Calibri", size: 22 } } } }, sections: [{ children }] }));
+  return Packer.toBlob(new Document({ title, creator: siteConfig.name, styles: { default: { document: { run: { font: "Calibri", size: 22 } } } }, sections: [{ children }] }));
 }

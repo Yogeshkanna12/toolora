@@ -5,7 +5,7 @@
  * the navigation, metadata and the footer.
  */
 export const siteConfig = {
-  name: "Toolora",
+  name: "Toolsmith",
   tagline: "Everyday tools. Extraordinary simplicity.",
   description:
     "Free everyday tools for PDFs, photos, videos, text and studying. Convert, repair, translate, write and summarise, with no sign-up and no ads.",

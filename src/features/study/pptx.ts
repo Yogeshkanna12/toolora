@@ -1,3 +1,4 @@
+import { siteConfig } from "@/config/site";
 import { HEIGHT, SPACING, THEMES, WIDTH, type LaidOut, type ThemeId } from "./deck-layout";
 
 const inch = (points: number) => points / 72;
@@ -10,7 +11,7 @@ export async function toPptx(slides: LaidOut[], themeId: ThemeId, title: string)
   file.defineLayout({ name: "WIDE", width: inch(WIDTH), height: inch(HEIGHT) });
   file.layout = "WIDE";
   file.title = title;
-  file.author = "Toolora";
+  file.author = siteConfig.name;
   file.company = "";
   file.theme = { headFontFace: "Georgia", bodyFontFace: "Arial" };
   for (const { parts, notes } of slides) {

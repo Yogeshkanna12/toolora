@@ -1,4 +1,4 @@
-# Toolora
+# Toolsmith
 
 Free everyday tools. No accounts or ads. Files are processed in the browser; only the AI text, education and productivity tools send text, page pictures or sound to a server, after asking.
 The name is set once, in `src/config/site.ts`.

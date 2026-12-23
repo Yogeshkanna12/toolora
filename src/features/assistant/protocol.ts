@@ -1,7 +1,7 @@
 import type { Language } from "@/lib/ai/text/languages";
 import type { StudyRequest } from "@/features/study/protocol";
 
-/** What the browser and Toolora's own server say to each other. Both sides import this file. */
+/** What the browser and this site's own server say to each other. Both sides import this file. */
 
 export type Length = "short" | "medium" | "detailed";
 export type Task = "write" | "clear" | "formal" | "casual" | "shorten" | "expand";
