@@ -206,6 +206,8 @@ html[data-intro="leaving"] .intro {
 .hero {
   --px: 0;
   --py: 0;
+  /* A finger moving sideways turns the head. Up and down still scrolls. */
+  touch-action: pan-y pinch-zoom;
 }
 
 .hero-scenery {
@@ -249,13 +251,23 @@ html[data-intro="leaving"] .intro {
   width: min(86vw, 25rem);
 }
 
-.hero-person img {
+.hero-person :is(img, canvas) {
   display: block;
   width: 100%;
   height: auto;
   transform: translate3d(calc(var(--px) * -1.4rem), 0, 0);
   transition: transform 500ms ease-out;
   mask-image: linear-gradient(to top, transparent 0%, #000 16%);
+}
+
+/* The copy with the moving head lies exactly over the portrait, which stays for screen readers. */
+.hero-person canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.hero-person:has(canvas) img {
+  opacity: 0;
 }
 
 .hero-plants {
