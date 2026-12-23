@@ -9,7 +9,7 @@ import { useEffect, useRef } from "react";
  * failed downloads keep the portrait.
  */
 
-const PORTRAIT = { src: "/hero/person.webp", width: 900, height: 1066 };
+const PORTRAIT = { src: "/hero/person-plain.webp", width: 900, height: 1066 };
 
 /**
  * Frames of the head and neck, from fully turned to the left of the screen (0)
@@ -27,6 +27,17 @@ type Side = keyof typeof SIDES;
 const CELL = { columns: 5, width: 484, height: 678 };
 /** Where a frame lies on the portrait. Below these rows a frame equals the portrait. */
 const HEAD = { x: 208, y: 0, width: CELL.width, height: 662 };
+
+/**
+ * On the left there is a second look for every pose of the head: eyes that are already on their way back
+ * while the head is still turned. Only the eyes are in this picture, two cells in a row.
+ */
+const EYES = { src: "/hero/head-eyes.webp", columns: 2, frames: 18, width: 484, height: 92, x: 208, y: 286 };
+/** The eyes go ahead when the head has more than this many frames to go, and join it again near the end. */
+const EYES_LEAVE = 3;
+const EYES_JOIN = 0.75;
+/** Seconds for the eyes to move over: much quicker than the head, as with real eyes. */
+const EYES_TIME = 0.06;
 
 /** How quickly the head catches up, per second. It eases in and out, and never swings past the pointer. */
 const SPEED = 14;
@@ -68,13 +79,16 @@ function followPointer(image: HTMLImageElement, section: HTMLElement) {
   canvas.setAttribute("aria-hidden", "true");
   const context = canvas.getContext("2d");
 
-  const sheets: Partial<Record<Side, ImageBitmap>> = {};
+  const sheets: Partial<Record<Side | "eyes", ImageBitmap>> = {};
   let pointer: { x: number; y: number; touch: boolean } | null = null;
   let request = 0;
   let last = 0;
   let current = FORWARD;
   let speed = 0;
-  let drawn = FORWARD;
+  /** 0: the eyes look where the head is going to the side. 1: they are ahead of it on the way back. */
+  let ahead = 0;
+  let leading = false;
+  let drawn = "";
 
   const paint = (frame: number, opacity: number) => {
     if (!context || opacity <= 0) return;
@@ -87,20 +101,37 @@ function followPointer(image: HTMLImageElement, section: HTMLElement) {
     if (sheet) context.drawImage(sheet, (cell % CELL.columns) * CELL.width, Math.floor(cell / CELL.columns) * CELL.height, width, height, x, y, width, height);
   };
 
+  const paintEyes = (frame: number, opacity: number) => {
+    if (!context || !sheets.eyes || opacity <= 0 || frame >= EYES.frames) return;
+    const { columns, width, height, x, y } = EYES;
+    context.globalAlpha = opacity;
+    context.drawImage(sheets.eyes, (frame % columns) * width, Math.floor(frame / columns) * height, width, height, x, y, width, height);
+  };
+
   const draw = () => {
-    if (!context || current === drawn) return;
-    drawn = current;
+    const state = `${current} ${ahead}`;
+    if (!context || state === drawn) return;
+    drawn = state;
     const frame = Math.floor(current);
     // On its way from one frame to the next, the first dissolves into the second.
-    const along = clamp((current - frame - 0.2) / 0.6, 0, 1);
+    const along = clamp((current - frame - 0.3) / 0.4, 0, 1);
     const share = along * along * (3 - 2 * along);
     context.globalCompositeOperation = "source-over";
     context.clearRect(HEAD.x, HEAD.y, HEAD.width, HEAD.height);
     context.globalCompositeOperation = "lighter";
     paint(frame, 1 - share);
     paint(frame + 1, share);
+    if (ahead > 0) {
+      const over = ahead * ahead * (3 - 2 * ahead);
+      context.globalCompositeOperation = "source-over";
+      // Together the two cover exactly `over`, wherever he is between the frames.
+      paintEyes(frame, (over * (1 - share)) / (1 - over * share || 1));
+      paintEyes(frame + 1, over * share);
+    }
     const nearest = String(Math.round(current));
     if (canvas.dataset.frame !== nearest) canvas.dataset.frame = nearest;
+    const eyes = ahead > 0.5 ? "ahead" : "with-head";
+    if (canvas.dataset.eyes !== eyes) canvas.dataset.eyes = eyes;
   };
 
   /** The frame for where the pointer is now. Outside the hero he faces forward. */
@@ -124,7 +155,10 @@ function followPointer(image: HTMLImageElement, section: HTMLElement) {
     const decay = Math.exp(-SPEED * seconds);
     speed = (speed - SPEED * push) * decay;
     current = clamp(target + (away + push) * decay, 0, SIDES.right.last);
-    const settled = Math.abs(current - target) < 0.02 && Math.abs(speed) < 0.2;
+    const toGo = target - current;
+    leading = Boolean(sheets.eyes) && current < FORWARD && toGo > (leading ? EYES_JOIN : EYES_LEAVE);
+    ahead = clamp(ahead + (leading ? seconds : -seconds) / EYES_TIME, 0, 1);
+    const settled = Math.abs(toGo) < 0.02 && Math.abs(speed) < 0.2 && ahead === 0;
     if (settled) {
       current = target;
       speed = 0;
@@ -183,6 +217,11 @@ function followPointer(image: HTMLImageElement, section: HTMLElement) {
     const order: Side[] = pointer && pointer.x > innerWidth / 2 ? ["right", "left"] : ["left", "right"];
     // Without its frames he does not turn to that side. Without any, the portrait stays.
     for (const side of order) await load(side).catch(() => {});
+    if (!sheets.left) return;
+    // Without this one the eyes turn back together with the head.
+    const eyes = await loadFrames(EYES.src, signal);
+    if (signal.aborted) return eyes.close();
+    sheets.eyes = eyes;
   };
   start().catch(() => {});
 
@@ -194,6 +233,7 @@ function followPointer(image: HTMLImageElement, section: HTMLElement) {
     canvas.remove();
     sheets.left?.close();
     sheets.right?.close();
+    sheets.eyes?.close();
   };
 }
 
@@ -225,7 +265,7 @@ export function HeroPerson() {
     <div className="after-intro hero-person">
       {/* Low priority, or every page that links here would load it in advance. */}
       {/* eslint-disable-next-line @next/next/no-img-element -- already the right size and format */}
-      <img ref={portrait} src={PORTRAIT.src} alt="A young man with a thin silver chain and a leaf pin on his navy shirt, standing in the valley" width={PORTRAIT.width} height={PORTRAIT.height} fetchPriority="low" />
+      <img ref={portrait} src={PORTRAIT.src} alt="A young man with a leaf pin on his navy shirt, standing in the valley" width={PORTRAIT.width} height={PORTRAIT.height} fetchPriority="low" />
     </div>
   );
 }
