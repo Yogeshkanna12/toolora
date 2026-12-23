@@ -13,18 +13,19 @@ const PORTRAIT = { src: "/hero/person.webp", width: 900, height: 1066 };
 /** One picture holding every frame of the head and neck, row by row. */
 const SHEET = {
   src: "/hero/head-turn.webp",
-  columns: 7,
-  /** From fully turned to the left of the screen, to facing forward. There is no turn to the right yet. */
-  frames: 21,
+  columns: 8,
+  /** From fully turned to the left of the screen, past facing forward, to fully turned to the right. */
+  frames: 40,
+  /** The portrait itself. */
+  forward: 20,
   width: 484,
   height: 678,
   /** Where a frame lies on the portrait. */
-  x: 210,
+  x: 208,
   y: 0,
   /** The last rows of a frame fade out over the portrait's own neck and collar. */
   fade: 16,
 };
-const FORWARD = SHEET.frames - 1;
 
 /** The pointer turns the head between these parts of the hero's width. */
 const START = 0.14;
@@ -32,8 +33,9 @@ const END = 0.86;
 /** Share of the remaining way covered in one frame of a 60 Hz screen. */
 const SMOOTHING = 0.14;
 
-/** 0 at the left end, 0.5 in the middle, 1 at the right end. The right half faces forward. */
-const frameAt = (position: number) => Math.min(1, position * 2) * FORWARD;
+/** 0 at the left end, 0.5 in the middle, 1 at the right end. */
+const frameAt = (position: number) =>
+  position < 0.5 ? position * 2 * SHEET.forward : SHEET.forward + (position * 2 - 1) * (SHEET.frames - 1 - SHEET.forward);
 
 export function HeroPerson() {
   const portrait = useRef<HTMLImageElement>(null);
@@ -57,8 +59,8 @@ export function HeroPerson() {
     let sheet: ImageBitmap | null = null;
     let request = 0;
     let last = 0;
-    let current = FORWARD;
-    let target = FORWARD;
+    let current = SHEET.forward;
+    let target = SHEET.forward;
     let drawn = -1;
 
     const draw = () => {
@@ -95,7 +97,7 @@ export function HeroPerson() {
       const across = (event.clientX - left) / width;
       turnTo(frameAt(Math.min(1, Math.max(0, (across - START) / (END - START)))));
     };
-    const faceForward = () => turnTo(FORWARD);
+    const faceForward = () => turnTo(SHEET.forward);
     const options = { passive: true, signal };
     section.addEventListener("pointerdown", follow, options);
     section.addEventListener("pointermove", follow, options);
