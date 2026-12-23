@@ -257,7 +257,16 @@ html[data-intro="leaving"] .intro {
   height: auto;
   transform: translate3d(calc(var(--px) * -1.4rem), 0, 0);
   transition: transform 500ms ease-out;
-  mask-image: linear-gradient(to top, transparent 0%, #000 16%);
+  /* The second one softens his sleeve, which the picture cuts off at its left edge. */
+  mask-image: linear-gradient(to top, transparent 0%, #000 16%), linear-gradient(to right, transparent 0%, #000 4%);
+  mask-composite: intersect;
+}
+
+/* With a mouse he shifts by up to 0.7rem. The spare width keeps his cut-off shoulder outside the screen. */
+@media (any-hover: hover) {
+  .hero-person {
+    right: -0.75rem;
+  }
 }
 
 /* The copy with the moving head lies exactly over the portrait, which stays for screen readers. */
