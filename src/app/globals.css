@@ -102,8 +102,8 @@
  * Introduction
  *
  * An inline script on the homepage sets <html data-intro="play"> before first
- * paint for first-time visitors only. Everyone else, including visitors
- * without JavaScript, never sees the overlay.
+ * paint at the start of each visit. Visitors without JavaScript never see
+ * the overlay.
  * ------------------------------------------------------------------------- */
 /* Shows which parts of an image are see-through. */
 .checkerboard {

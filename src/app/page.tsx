@@ -83,7 +83,7 @@ export default function HomePage() {
           <div>
             <h2 id="new-heading" className={heading}>Recently added</h2>
             <p className="mt-5 max-w-sm leading-relaxed text-muted">
-              AI tools for photos, videos and text are here. They run on your own device, so what you open or write stays with you.
+              AI tools for photos, videos and text are here. Photos and videos are processed on your own device. Text is sent to our AI provider, after asking you.
             </p>
           </div>
           <ul className="divide-y divide-line border-y border-line">
