@@ -356,7 +356,7 @@ export const tools: Tool[] = [
     href: "/tools/ai-assistant/explain",
     from: "Question",
     to: "Explanation",
-    keywords: ["explain", "learn", "understand", "study", "student", "homework", "teach", "tutor", "simple", "definition", "meaning", "example", "step by step", "ai"],
+    keywords: ["explain", "learn", "understand", "study", "teach", "simple", "definition", "meaning", "example", "step by step", "ai"],
     addedAt: "2026-12-22",
     featured: false,
     related: ["summarize-text", "video-assistant", "translate-text"],

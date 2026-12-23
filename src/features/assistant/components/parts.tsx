@@ -62,7 +62,8 @@ export const Caution = ({ children }: { children: ReactNode }) => (
   </p>
 );
 
-const AGREED = "toolora-ai-text";
+/** Named after who receives the text. With another provider, visitors have to be asked again. */
+const AGREED = "toolora-ai-text-google";
 const remembers = () => {
   try {
     return localStorage.getItem(AGREED) === "yes";
@@ -92,11 +93,14 @@ export function useConsent() {
     <Dialog open={waiting !== null} onClose={() => setWaiting(null)} label="Before you start" className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-card border border-line bg-surface p-6 text-white backdrop:bg-black/70 md:p-8">
       <h2 className="font-ui text-2xl font-semibold tracking-tight">Your text will be sent to an AI service</h2>
       <p className="mt-4 leading-relaxed text-muted">
-        This tool sends your text, through our server, to Groq, the company that runs the AI. We do not store it. Groq does not keep it by default, but may keep it for up to 30 days to solve problems or prevent abuse.
+        This tool sends your text, through our server, to Google&apos;s Gemini API, which writes the answer. We do not store it.
       </p>
-      <p className="mt-3 leading-relaxed text-muted">Leave out passwords, ID and card numbers, and anything confidential. Files stay on your device: only their text is sent.</p>
+      <p className="mt-3 leading-relaxed text-muted">
+        We use Google&apos;s free service. <strong className="font-medium text-white">Google may use the text and the answer to improve its products, and people at Google may read them.</strong> It also keeps them for 55 days to prevent abuse.
+      </p>
+      <p className="mt-3 leading-relaxed text-muted">Do not enter personal, sensitive or confidential information. Files stay on your device: only their text is sent.</p>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Button onClick={agree}>Agree and continue</Button>
+        <Button onClick={agree}>I am 18 or older and agree</Button>
         <Button variant="ghost" onClick={() => setWaiting(null)}>Not now</Button>
       </div>
       <p className="mt-4 text-sm text-muted">You will not be asked again in this browser.</p>
@@ -108,7 +112,7 @@ export function useConsent() {
 export const ServiceNotice = () => (
   <div className="flex items-start gap-3 border-t border-line pt-5 text-sm leading-relaxed text-muted">
     <Cloud aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
-    <p className="min-w-0">Nothing to download. Your text is sent to <a href="https://console.groq.com/docs/your-data" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-white">Groq</a>, which runs the AI. We do not store it. Leave out anything confidential.</p>
+    <p className="min-w-0">Nothing to download. Your text is processed by <a href="https://aistudio.google.com/docs/terms#data-use-unpaid" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-white">Google&apos;s Gemini API</a>, and Google may use it to improve its products. Do not enter personal or confidential information. For adults only.</p>
   </div>
 );
 

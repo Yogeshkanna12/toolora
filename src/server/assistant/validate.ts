@@ -34,7 +34,7 @@ export function parseRequest(body: unknown): AssistantRequest | "invalid" | "too
     size = sentences.join(" ");
   } else if (
     it.kind === "explain" && isText(it.question) && it.question.length <= 500 && isText(it.passage) && (isFilled(it.question) || isFilled(it.passage)) &&
-    oneOf(it.level, "child", "beginner", "student") && oneOf(it.style, "simple", "steps", "example", "terms") &&
+    oneOf(it.level, "easy", "beginner", "student") && oneOf(it.style, "simple", "steps", "example", "terms") &&
     Array.isArray(it.history) && it.history.length <= 2 && it.history.every((turn) => typeof turn === "object" && turn !== null && isText(turn.question) && isText(turn.answer))
   ) {
     const { kind, question, passage, level, style, history } = it as Extract<AssistantRequest, { kind: "explain" }>;

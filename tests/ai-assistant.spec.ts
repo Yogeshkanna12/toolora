@@ -8,7 +8,7 @@ let visitor = 0;
 test.beforeEach(async ({ page }, info) => page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${info.workerIndex % 250}.${Math.floor(Math.random() * 250)}.${visitor++ % 250}` }));
 
 const open = async (page: Page, tool: string, agreed = true) => {
-  if (agreed) await page.addInitScript(() => localStorage.setItem("toolora-ai-text", "yes"));
+  if (agreed) await page.addInitScript(() => localStorage.setItem("toolora-ai-text-google", "yes"));
   return openTool(page, `/tools/ai-assistant/${tool}`, "/api/assistant");
 };
 const upload = (page: Page, name: string, buffer: Buffer) => page.locator('input[type="file"]').setInputFiles({ name, mimeType: "", buffer });
@@ -21,12 +21,13 @@ test("asks before the first text leaves the device, and only once", async ({ pag
   await page.getByLabel("Your text").fill("The library opens at nine.");
   await translate(page).click();
   const dialog = page.getByRole("dialog", { name: "Before you start" });
-  await expect(dialog).toContainText("Groq");
+  await expect(dialog).toContainText("Google");
+  await expect(dialog).toContainText("improve its products");
   await dialog.getByRole("button", { name: "Not now" }).click();
   await expect(dialog).toBeHidden();
   expect(sent).toEqual([]);
   await translate(page).click();
-  await dialog.getByRole("button", { name: "Agree and continue" }).click();
+  await dialog.getByRole("button", { name: "I am 18 or older and agree" }).click();
   await expect(page.getByLabel("Translated text")).toContainText("[Spanish] The library opens at nine.");
   await page.reload();
   await page.getByLabel("Your text").fill("The library opens at nine.");
@@ -68,7 +69,7 @@ test("translates, detects the language, swaps, copies and saves", async ({ page,
   await expect(result).toContainText("[Spanish]");
 
   // A long text goes in parts, and every part arrives.
-  const lines = Array.from({ length: 400 }, (_, i) => `Line ${i} of the letter is written here.`);
+  const lines = Array.from({ length: 700 }, (_, i) => `Line ${i} of the letter is written here.`);
   await page.getByLabel("Your text").fill(lines.join("\n"));
   await page.getByLabel("Translate from").selectOption("en");
   await translate(page).click();
@@ -121,12 +122,14 @@ test("problems at the provider are explained, short pauses are bridged", async (
   const text = page.getByLabel("Your text");
   const alert = page.getByRole("alert");
   await page.getByLabel("Translate from").selectOption("en");
-  for (const [word, message] of [["TEST-DOWN", /not available right now/], ["TEST-BREAK", /not available right now/], ["TEST-DAILY", /busy/], ["TEST-CUT", /stopped before the end/]] as const) {
+  for (const [word, message] of [["TEST-DOWN", /not available right now/], ["TEST-BREAK", /not available right now/], ["TEST-DAILY", /used up for today/], ["TEST-KEY", /not available right now/], ["TEST-BLOCK", /safety rules/], ["TEST-SAFETY", /safety rules/], ["TEST-CUT", /stopped before the end/]] as const) {
     await text.fill(`Please translate this. ${word}`);
     await translate(page).click();
     await expect(alert.filter({ hasText: message }).first(), word).toBeVisible();
     await expect(page.getByText("secret detail")).toHaveCount(0);
   }
+  // Another visitor: the first one is close to the limit per minute by now.
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.97.0.1" });
   await text.fill("Please translate this. TEST-BUSY");
   await translate(page).click();
   await expect(page.getByText(/Continuing in 1 seconds/).first()).toBeVisible();
@@ -175,10 +178,10 @@ test("proofreads: quick rules without sending, then the thorough check, with eac
   expect((await download(page, "Download TXT")).bytes.toString("utf8")).toContain("She go to school");
 
   // Several requests' worth. Every sentence has to come back in its place.
-  await text.fill("She go to school every day. The train arrives at nine. ".repeat(150).trim());
+  await text.fill("She go to school every day. The train arrives at nine. ".repeat(300).trim());
   await page.getByRole("button", { name: /^Check/ }).click();
   await expect(page.getByRole("heading", { name: "Corrected text" })).toBeVisible({ timeout: 30_000 });
-  expect((await download(page, "Download TXT")).bytes.toString("utf8")).toBe("She goes to school every day. The train arrives at nine. ".repeat(150).trim());
+  expect((await download(page, "Download TXT")).bytes.toString("utf8")).toBe("She goes to school every day. The train arrives at nine. ".repeat(300).trim());
 
   await text.fill("Mañana por la mañana vamos a visitar a nuestra abuela en el pueblo.");
   await page.getByRole("button", { name: /^Check/ }).click();
@@ -212,12 +215,14 @@ test("summarises with quotes and warnings, in other languages too, and long docu
   await expect(result.getByRole("listitem").filter({ hasText: "Leila debe pedir permiso" }).last()).toBeVisible();
   await expect(result.getByText("Things to do")).toBeVisible();
 
-  await text.fill(Array.from({ length: 900 }, (_, i) => `In year ${1100 + i} the ${["bakery", "library", "harbour", "museum"][i % 4]} of the town was rebuilt after a fire, which cost ${i + 3} gold coins.`).join(" "));
+  await text.fill(Array.from({ length: 1500 }, (_, i) => `In year ${1100 + i} the ${["bakery", "library", "harbour", "museum"][i % 4]} of the town was rebuilt after a fire, which cost ${i + 3} gold coins.`).join(" "));
   await run.click();
-  await expect(result.getByText(/The AI read the \d+ sentences that say most, out of 900/)).toBeVisible();
+  await expect(result.getByText(/The AI read the \d+ sentences that say most, out of 1500/)).toBeVisible();
   await expect(result.getByRole("button", { name: /^Copy/ })).toBeVisible();
   const { last } = await (await request.get(`${PROVIDER}/last`)).json();
-  expect(last.authorization).toBe("Bearer test-key");
+  expect(last.key).toBe("test-key");
+  expect(last.url).toBe("/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse");
+  expect(last.body.store).toBe(false);
   check();
 });
 
@@ -263,14 +268,14 @@ test("tools fit a 320px screen, the question before sending included", async ({ 
     await page.goto(`/tools/ai-assistant/${tool}`);
     await page.getByRole("button", { name: "Try an example" }).first().click();
     await page.getByRole("button", { name: /^(Summarise|Write|Translate|Check text|Explain)$/ }).last().click();
-    await expect(page.getByRole("button", { name: "Agree and continue" }), tool).toBeInViewport();
+    await expect(page.getByRole("button", { name: "I am 18 or older and agree" }), tool).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), tool).toBeLessThanOrEqual(0);
   }
 });
 
 test("the server route refuses other sites, other tasks and floods", async ({ request, baseURL }) => {
   const body = { kind: "translate", text: "Hello there", from: "en", to: "es" };
-  const post = (data: unknown, headers: Record<string, string> = {}) => request.post("/api/assistant", { data: data as object, headers: { origin: baseURL!, "x-forwarded-for": "10.99.99.99", ...headers } });
+  const post = (data: unknown, headers: Record<string, string> = {}) => request.post("/api/assistant", { data: data as object, headers: { origin: baseURL!, "x-forwarded-for": `10.99.${Math.floor(Math.random() * 250)}.99`, ...headers } });
   const good = await post(body);
   expect(good.status()).toBe(200);
   expect(good.headers()["cache-control"]).toContain("no-store");
@@ -278,10 +283,12 @@ test("the server route refuses other sites, other tasks and floods", async ({ re
   expect((await request.post("/api/assistant", { data: body })).status()).toBe(403);
   expect((await post("text", { "content-type": "text/plain" })).status()).toBe(403);
   expect((await post({ messages: [{ role: "user", content: "Write my code" }] })).status()).toBe(400);
-  expect((await post({ ...body, text: "word ".repeat(4000) })).status()).toBe(413);
-  expect((await post({ ...body, text: "word ".repeat(40_000) })).status()).toBe(413);
+  expect((await post({ ...body, text: "word ".repeat(9000) })).status()).toBe(413);
+  expect((await post({ ...body, text: "word ".repeat(80_000) })).status()).toBe(413);
+  for (const [country, status] of [["DE", 451], ["GB", 451], ["CH", 451], ["CN", 451], ["IN", 200], ["US", 200]] as const) expect((await post(body, { "x-vercel-ip-country": country, "x-forwarded-for": `10.99.98.${status % 7}${country.charCodeAt(0)}` })).status(), country).toBe(status);
   expect((await request.get("/api/assistant")).status()).toBe(405);
-  const flood = await Promise.all(Array.from({ length: 35 }, () => post(body, { "x-forwarded-for": "10.99.99.98" })));
+  const salt = Math.floor(Math.random() * 250);
+  const flood = await Promise.all(Array.from({ length: 13 }, () => post(body, { "x-forwarded-for": `10.98.${salt}.98` })));
   const refused = flood.filter((response) => response.status() === 429);
   expect(refused).toHaveLength(5);
   expect(Number(refused[0].headers()["retry-after"])).toBeGreaterThan(0);

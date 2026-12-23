@@ -9,9 +9,9 @@ let busy = 0;
 let last = null;
 let stopped = 0;
 
-function answer({ messages }) {
-  const system = messages[0].content;
-  const user = messages.at(-1).content;
+function answer({ systemInstruction, contents }) {
+  const system = systemInstruction.parts[0].text;
+  const user = contents.at(-1).parts[0].text;
   const text = /<text>\n([^]*?)\n<\/text>/.exec(user)?.[1] ?? "";
   if (/^You summarise/.test(system)) return /clear notes/.test(user) ? "## The garden\n- It has 46 members\n- The next meeting is on 20 February" : "Here is the summary:\n\nThe garden has 46 members and 97 tools.";
   if (/^You find sentences/.test(system)) return JSON.stringify({ numbers: text.split("\n").flatMap((line, i) => (/debe|bitte/i.test(line) ? [i] : [])) });
@@ -27,22 +27,30 @@ createServer(async (request, response) => {
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
   const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  last = { url: request.url, authorization: request.headers.authorization, body };
-  const user = body.messages.at(-1).content;
-  if (user.includes("TEST-BUSY") && busy++ % 2 === 0) return response.writeHead(429, { "retry-after": "1" }).end("{}");
-  if (user.includes("TEST-DAILY")) return response.writeHead(429, { "retry-after": "7200" }).end("{}");
-  if (user.includes("TEST-DOWN")) return response.writeHead(500).end(JSON.stringify({ error: { message: `secret detail about ${user}` } }));
+  last = { url: request.url, key: request.headers["x-goog-api-key"], body };
+  const user = body.contents.at(-1).parts[0].text;
+  const fail = (code, status, details = []) => response.writeHead(code, { "content-type": "application/json" }).end(JSON.stringify({ error: { code, status, message: `secret detail about ${user}`, details } }));
+  const quota = (quotaId) => ({ "@type": "type.googleapis.com/google.rpc.QuotaFailure", violations: [{ quotaId }] });
+  if (user.includes("TEST-BUSY") && busy++ % 2 === 0) return fail(429, "RESOURCE_EXHAUSTED", [quota("GenerateRequestsPerMinutePerProjectPerModel-FreeTier"), { "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "0.7s" }]);
+  if (user.includes("TEST-DAILY")) return fail(429, "RESOURCE_EXHAUSTED", [quota("GenerateRequestsPerDayPerProjectPerModel-FreeTier"), { "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "30s" }]);
+  if (user.includes("TEST-DOWN")) return fail(500, "INTERNAL");
+  if (user.includes("TEST-KEY")) return fail(400, "INVALID_ARGUMENT", [{ "@type": "type.googleapis.com/google.rpc.ErrorInfo", reason: "API_KEY_INVALID" }]);
   response.writeHead(200, { "content-type": "text/event-stream" });
   response.on("close", () => { if (!response.writableFinished) stopped++; });
-  const send = (delta, finish_reason = null) => response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta, finish_reason }] })}\n\n`);
-  send({ role: "assistant", content: "" });
+  const send = (reply) => response.write(`data: ${JSON.stringify(reply)}\r\n\r\n`);
+  if (user.includes("TEST-BLOCK")) {
+    send({ promptFeedback: { blockReason: "PROHIBITED_CONTENT" } });
+    return response.end();
+  }
+  const part = (part, finishReason) => send({ candidates: [{ content: { role: "model", parts: [part] }, ...(finishReason ? { finishReason } : {}), index: 0 }] });
+  part({ text: "private thoughts", thought: true });
   const pieces = answer(body).match(user.length > 2000 ? /[^]{1,400}/gu : /[^]{1,12}/gu);
-  for (const [i, content] of pieces.entries()) {
+  for (const [i, text] of pieces.entries()) {
     if (response.destroyed) return;
-    send({ content });
+    part({ text });
     if (user.includes("TEST-BREAK") && i === 1) return response.destroy();
     await wait(user.includes("TEST-SLOW") ? 1500 : 5);
   }
-  send({}, user.includes("TEST-CUT") ? "length" : "stop");
-  response.end("data: [DONE]\n\n");
+  part({ text: "" }, user.includes("TEST-CUT") ? "MAX_TOKENS" : user.includes("TEST-SAFETY") ? "SAFETY" : "STOP");
+  response.end();
 }).listen(port, () => console.log(`fake provider on ${port}`));

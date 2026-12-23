@@ -266,7 +266,7 @@ export async function check(text: string, dialect: Dialect, deep: boolean, conte
     // Sentences travel together: the AI sees what comes before and after, and it is far quicker.
     let size = 0;
     const batch: typeof todo = [];
-    while (next < todo.length && batch.length < 60 && (size += estimateTokens(todo[next].prepared) + 1) <= BATCH) batch.push(todo[next++]);
+    while (next < todo.length && batch.length < 200 && (size += estimateTokens(todo[next].prepared) + 1) <= BATCH) batch.push(todo[next++]);
     const { corrections } = await askJson<{ corrections: { number: number; sentence: string }[] }>({ kind: "proofread", sentences: batch.map((item) => item.prepared), dialect }, context);
     const answers = new Map(corrections.map(({ number, sentence }) => [number, sentence]));
     for (const [i, { job, lead, tail, core, shifted, prepared }] of batch.entries()) {

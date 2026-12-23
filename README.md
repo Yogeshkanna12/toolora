@@ -30,8 +30,8 @@ Copy `.env.example` to `.env.local`. On a host such as Vercel, add the same name
 
 - `NEXT_PUBLIC_SITE_URL`: used for canonical links, the sitemap and share images.
 - `NEXT_PUBLIC_CONTACT_EMAIL`: shown on the contact page, which says no address is published until this is set.
-- `GROQ_API_KEY`: a key from [Groq](https://console.groq.com/keys). Without it the AI text tools say they are not set up yet. Keep it out of git and never give it a `NEXT_PUBLIC_` name.
-- `GROQ_MODEL`: optional, `openai/gpt-oss-120b` by default.
+- `GEMINI_API_KEY`: a key from [Google AI Studio](https://aistudio.google.com/apikey), in a project **without billing**. Without it the AI text tools say they are not set up yet. Keep it out of git and never give it a `NEXT_PUBLIC_` name.
+- `GEMINI_MODEL`: optional, `gemini-3.5-flash-lite` by default.
 
 ## Where things are
 
@@ -61,7 +61,7 @@ only downloaded for the homepage introduction.
 `next.config.ts` sends a Content Security Policy with
 `connect-src 'self' blob: data:`. It is what stops a document from being sent
 elsewhere, even by a compromised dependency. The AI text tools do not change it: the browser talks to
-`/api/assistant` on this site, and the server talks to Groq. Adding analytics or an API there
+`/api/assistant` on this site, and the server talks to Google. Adding analytics or an API there
 changes the promise made on the site, so update the wording too.
 
 ## The AI tools
@@ -91,13 +91,15 @@ after the first use, and checked against the hashes in `public/models/manifest.j
 
 ### Text tools
 
-Nothing is downloaded. The browser sends one task to `/api/assistant`, which adds the prompt, calls Groq and streams the answer back.
+Nothing is downloaded. The browser sends one task to `/api/assistant`, which adds the prompt, calls the Gemini API and streams the answer back.
 
 - **The key and the prompts stay on the server.** The route only knows six tasks, so it cannot be used as a free general-purpose AI.
 - **Nothing is stored or logged.** Only the kind of failure is written to the log. Visitors agree once before their first text is sent (`useConsent` in `parts.tsx`).
-- **Limits:** 30 requests a minute and 300 a day per address (`limit.ts`). Each server instance counts for itself, so also set a spending limit at Groq. Request sizes are in `protocol.ts` and fit Groq's free plan.
-- **Another provider** means changing `src/server/assistant/provider.ts` only.
-- Before launch, look at Data Controls in the Groq console. Zero Data Retention there stops Groq from keeping text at all. Update the wording on the site if you turn it on.
+- **Free of charge, not unlimited.** Google's limits per minute and per day count for the whole site. The daily one starts again at midnight Pacific time. See yours at [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit). When they are used up, the tools say so. If billing is ever linked to the project, the same requests cost money.
+- **Limits:** 8 requests a minute and 40 a day per address (`limit.ts`). Each server instance counts for itself. Request sizes are in `protocol.ts`.
+- **Google's terms** ([Gemini API](https://aistudio.google.com/docs/terms)): users must be 18 or older, and the site may not be aimed at, or likely to be used by, minors. The free service may not be offered in the EEA, Switzerland and the UK (`region.ts`, using Vercel's country header; another host needs its own). On the free service Google may use texts to improve its products, and people may read them.
+- **Another provider:** write a file like `src/server/assistant/providers/gemini.ts` and choose it in `provider.ts`. Then change the consent text and its storage name in `parts.tsx`, because visitors agreed to Google only.
+- `providers/groq.ts` is the former provider. It is not in use, and can be deleted once Gemini has been confirmed.
 - Quick proofreading (Harper), quotes, warnings, language detection and reading documents still happen in the browser.
 
 **Check the real AI.** The tests use a stand-in (`tests/fake-provider.mjs`), so they say nothing about the quality of answers. After changing a prompt or model, try each tool with a real key.
@@ -131,7 +133,7 @@ Remove the matching `planned` entry in `src/config/categories.ts`.
 - **Summarizer and Assistant** quote what was said instead of writing new text. They do not see the picture. Questions must be in English.
 - **Highlights** are ranked by speech, loudness and movement. The tool does not know what is funny or important to you.
 - **Video export** writes MP4 where the browser can encode H.264 and AAC, otherwise WebM. Videos can be up to 1 GB and 60 minutes.
-- **AI text tools** need a connection and stop working when Groq is down or the plan's limit is reached. They can be wrong. Names and numbers that are not in the visitor's text are pointed out where a text was given.
+- **AI text tools** need a connection and stop working when Google is down or the free daily limit is reached. They can be wrong. Names and numbers that are not in the visitor's text are pointed out where a text was given.
 - **Explain** cannot look things up, and says so for recent events. It works in English only.
 - **Proofreading** is for English. It can miss mistakes, and keeps a sentence as it was when a correction would change its meaning.
 - **Long texts** are summarised from their most informative sentences, so a side remark can be left out.

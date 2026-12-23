@@ -12,6 +12,6 @@ export default defineConfig({
   // The AI text tools talk to a stand-in, so tests never use a real key or cost money.
   webServer: [
     { command: "node tests/fake-provider.mjs", port: provider, reuseExistingServer: true },
-    { command: `npx next start -p ${port}`, port, reuseExistingServer: true, env: { GROQ_API_KEY: "test-key", GROQ_BASE_URL: `http://localhost:${provider}` } },
+    { command: `npx next start -p ${port}`, port, reuseExistingServer: true, env: { GEMINI_API_KEY: "test-key", GEMINI_BASE_URL: `http://localhost:${provider}` } },
   ],
 });

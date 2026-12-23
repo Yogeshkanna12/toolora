@@ -1,7 +1,8 @@
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
-const PER_MINUTE = 30;
-const PER_DAY = 300;
+/** All visitors share one free allowance at the provider, so nobody gets a large part of it. */
+const PER_MINUTE = 8;
+const PER_DAY = 40;
 
 const visitors = new Map<string, number[]>();
 
@@ -10,7 +11,7 @@ const visitors = new Map<string, number[]>();
  *
  * Addresses are held in memory only, never stored or logged. Each server
  * instance counts for itself, so this stops a runaway page, not a determined
- * attacker. The spending limit at the provider is the real ceiling.
+ * attacker. The real ceiling is the free plan of the provider, which then refuses.
  */
 export function waitFor(visitor: string, now = Date.now()): number {
   if (visitors.size > 5000) for (const [key, times] of visitors) if (now - times[times.length - 1] > DAY) visitors.delete(key);
