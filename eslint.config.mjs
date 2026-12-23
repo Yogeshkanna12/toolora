@@ -11,7 +11,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     "public/pdfjs/**",
     "public/ort/**",
-    "public/harper/**",
+    "asset-host/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

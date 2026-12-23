@@ -9,6 +9,8 @@
     "lint": "eslint",
     "predev": "node scripts/copy-assets.mjs",
     "prebuild": "node scripts/copy-assets.mjs",
+    "assets:pack": "node scripts/pack-assets.mjs",
+    "assets:check": "node scripts/check-assets.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "playwright test"
   },

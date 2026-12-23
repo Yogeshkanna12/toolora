@@ -319,8 +319,13 @@ test("slides are previewed, edited and saved as a real PowerPoint file", async (
   await agree(page, "text");
   const { check } = await openTool(page, path("presentation-generator"), "/api/assistant");
   await expect(button(page, "Create slides")).toBeDisabled();
-  await page.getByRole("slider").fill("6");
   await page.getByLabel("Content").fill("The garden has 46 students. TEST-LONG");
+  // On a busy computer the first input can come before the page is ready for it.
+  await expect(async () => {
+    await page.getByRole("slider").fill("7");
+    await page.getByRole("slider").fill("6");
+    await expect(page.getByText(/^6( slides)?$/).first()).toBeVisible({ timeout: 500 });
+  }).toPass();
   await button(page, "Create slides").click();
   await expect(page.getByRole("img", { name: "Slide 1: The school garden" })).toBeVisible();
   await expect(page.getByText("Slide 1 of 6")).toBeVisible();

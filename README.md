@@ -49,7 +49,7 @@ src/features/study/      AI education and productivity tools
 src/app/api/assistant/   The two server routes, for tasks and for files: check a request and stream the answer
 src/server/assistant/    Prompts, limits and the AI provider. Never reaches the browser
 src/lib/ai/          Runs the models in a background worker
-public/models/       The models, with their licences in LICENSES.md
+assets/models/       The models, with their licences in LICENSES.md. Copied to public/ or served by another host
 tests/           Browser and unit tests, sample files
 ```
 
@@ -60,7 +60,7 @@ only downloaded for the homepage introduction.
 ## Privacy, and what not to loosen
 
 `next.config.ts` sends a Content Security Policy with
-`connect-src 'self' blob: data:`. It is what stops a document from being sent
+`connect-src 'self' blob: data:`, plus the host of the large files if there is one. It is what stops a document from being sent
 elsewhere, even by a compromised dependency. The tools that use a server do not change it: the browser talks to
 `/api/assistant` and `/api/assistant/file` on this site, and the server talks to Cloudflare. Adding analytics or an API there
 changes the promise made on the site, so update the wording too.
@@ -82,7 +82,7 @@ no API, key or usage fee, and no photo or video is sent anywhere.
 | Silence Remover | Silero VAD | 1 MB |
 
 The runtime itself adds about 13 MB. Everything is kept in the browser's cache
-after the first use, and checked against the hashes in `public/models/manifest.json`.
+after the first use, and checked against the hashes in `assets/models/manifest.json`.
 
 - Threads need `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy`,
   set in `next.config.ts`. Without them the tools still work, but slower.
@@ -129,9 +129,32 @@ The text tools once ran on models in the browser. Commit `3af9aff` is the last o
 
 ## Deployment size
 
-A deployment holds about 450 MB, almost all of it the photo and video models in `public/models`. Every deployment that the host keeps
-counts again, so delete old ones or shorten how long they are kept. Next.js adds its image library (`sharp`) to most functions.
-`next.config.ts` leaves it out, because no page uses `next/image`. Undo that before using it.
+The AI models, the AI runtime and the proofreader are about 431 MB. Every deployment that the host keeps counts again, so they can live elsewhere:
+
+| `NEXT_PUBLIC_ASSET_BASE_URL` | Large files come from | Static files in a deployment |
+| --- | --- | --- |
+| not set | this site | about 452 MB |
+| `https://your-files.pages.dev` | that address | about 21 MB |
+
+**Set up Cloudflare Pages** (free, one file may be up to 25 MiB):
+
+1. In the Cloudflare dashboard create a Pages project from this repository. Build command `npm run assets:pack`, output folder `asset-host`,
+   environment variable `NODE_VERSION` = `22`. Or run `npm run assets:pack` on a computer and upload the folder `asset-host`.
+2. `npm run assets:check -- https://your-files.pages.dev --full` downloads every file and compares the checksums.
+3. In Vercel set `NEXT_PUBLIC_ASSET_BASE_URL` to that address, for Preview first. Deploy, try the tools, then set it for Production.
+
+How it stays reliable:
+
+- The build stops when the host lacks a file, or serves one with another size or type. A deployment never points to missing files.
+- Pages check every file against a checksum before use, try again after an interruption, and keep it in the browser's cache.
+- Paths contain a version or a fingerprint. Keep old files on the host for as long as old deployments should work.
+- Only data comes from there. Scripts are still allowed from this site alone.
+- To go back, remove the variable and deploy again.
+
+`vercel.json` skips preview builds while the variable is missing, so that no preview takes 450 MB by accident. Production is always built.
+To try the second mode locally: `npm run assets:pack`, `node tests/asset-host.mjs`, then build and test with `NEXT_PUBLIC_ASSET_BASE_URL=http://localhost:3200`.
+
+Next.js adds its image library (`sharp`) to most functions. `next.config.ts` leaves it out, because no page uses `next/image`. Undo that before using it.
 
 ## Add a tool
 

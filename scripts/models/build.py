@@ -1,12 +1,12 @@
-"""Rebuilds public/models from the original open-source releases.
+"""Rebuilds assets/models from the original open-source releases.
 
 Nobody needs this to run the site: the finished files are in the repository.
 It documents where they come from and how they were made smaller.
 
   python3 -m venv venv && venv/bin/pip install torch==2.6.0 transformers==4.49.0 onnx==1.19.0 onnxruntime==1.22.0 numpy timm==1.0.32 torchvision==0.21.0 einops
-  venv/bin/python scripts/models/build.py SOURCES_FOLDER public/models
+  venv/bin/python scripts/models/build.py SOURCES_FOLDER assets/models
 
-SOURCES_FOLDER must hold the files listed in public/models/LICENSES.md.
+SOURCES_FOLDER must hold the files listed in assets/models/LICENSES.md.
 """
 import hashlib, json, os, sys
 import numpy as np, onnx, torch

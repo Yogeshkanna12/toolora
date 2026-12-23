@@ -9,6 +9,7 @@ import { ToolSearch } from "@/components/tools/ToolSearch";
 import { Badge } from "@/components/ui/Badge";
 import { categories, getCategory } from "@/config/categories";
 import { recentTools, tools, toolsByCategory } from "@/config/tools";
+import { assetHost } from "@/config/assets";
 import { siteConfig } from "@/config/site";
 import { JsonLd } from "@/components/JsonLd";
 
@@ -31,7 +32,9 @@ const reasons = [
 
 const privacyFacts = [
   "The PDF and image tools and the AI photo and video tools open, process and save files in your browser's memory. Those files are not uploaded.",
-  "The site's security policy tells your browser to refuse connections to other servers.",
+  assetHost
+    ? "The site's security policy tells your browser to refuse connections to other servers. The one exception holds our AI models. It only sends files to you, and gets none of yours."
+    : "The site's security policy tells your browser to refuse connections to other servers.",
   "The AI text, education and productivity tools are different. They send your text, through our server, to Cloudflare, which runs the AI. The handwriting tool also sends pictures of your pages, and the lecture tool the sound of your recording. Each asks you before the first time. We do not store any of it, and it is not used to train AI.",
   "There are no analytics scripts, tracking cookies or accounts.",
   "Closing the page, or pressing Start over, discards the file.",

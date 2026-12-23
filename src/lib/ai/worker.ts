@@ -1,5 +1,7 @@
 /// <reference lib="webworker" />
 import type * as Ort from "onnxruntime-web/wasm";
+import { assetFiles } from "@/config/assets";
+import { fetchAsset } from "@/lib/assets";
 import { answer, embed } from "./language";
 import { fetchModel, type ModelName } from "./models";
 import type { AiMethods, AiRequest, AiResponse, TensorData } from "./protocol";
@@ -13,16 +15,23 @@ export type RunModel = (name: ModelName, feeds: Record<string, TensorData>, outp
 let runtime: Promise<typeof Ort> | undefined;
 const sessions = new Map<ModelName, Promise<Ort.InferenceSession>>();
 
-/** The runtime is served as it was published, because it starts its own threads from its own address. */
+/** The runtime's script is served as it was published, because it starts its own threads from its own address. */
 function loadRuntime(): Promise<typeof Ort> {
   runtime ??= (async () => {
     const folder = `${self.location.origin}/ort/`;
-    const ort = (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${folder}ort.wasm.min.mjs`)) as typeof Ort;
+    const [ort, program] = await Promise.all([
+      import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${folder}ort.wasm.min.mjs`) as Promise<typeof Ort>,
+      fetchAsset(assetFiles.runtime),
+    ]);
     ort.env.wasm.wasmPaths = folder;
+    ort.env.wasm.wasmBinary = program;
     ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, Math.max(1, navigator.hardwareConcurrency - 1 || 1)) : 1;
     ort.env.logLevel = "error";
     return ort;
-  })();
+  })().catch((error) => {
+    runtime = undefined;
+    throw error;
+  });
   return runtime;
 }
 

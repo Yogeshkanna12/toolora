@@ -1,0 +1,22 @@
+{
+  "proofreader": {
+    "path": "harper/3.2.0/harper.wasm",
+    "bytes": 20317998,
+    "sha256": "af3652cd616d5c1b7833c3cafb4879b613474f8efc0f4b548296e5b1bdd77ece"
+  },
+  "runtime": {
+    "path": "ort/1.31.1/ort-wasm-simd-threaded.wasm",
+    "bytes": 14848852,
+    "sha256": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d"
+  },
+  "words": {
+    "path": "models/words.txt",
+    "bytes": 231508,
+    "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+  },
+  "speech": {
+    "path": "models/speech.json",
+    "bytes": 628321,
+    "sha256": "b0a7da029e6c394785c078cddf0bc15639b886416f44f3432ba7224cd66a1e39"
+  }
+}

@@ -37,8 +37,9 @@ export function HeroSection() {
       <HeroScenery />
       <div aria-hidden className="hero-shade" />
       <div className="after-intro hero-person">
+        {/* Low priority, or every page that links here would load it in advance. */}
         {/* eslint-disable-next-line @next/next/no-img-element -- already the right size and format */}
-        <img src="/hero/person.webp" alt="A young man with a thin silver chain and a leaf pin on his navy shirt, standing in the valley" width={900} height={1066} />
+        <img src="/hero/person.webp" alt="A young man with a thin silver chain and a leaf pin on his navy shirt, standing in the valley" width={900} height={1066} fetchPriority="low" />
       </div>
       <div aria-hidden className="hero-plants">
         <Frond className="hero-frond left-[-3rem] h-40 text-[#0f2a1c] lg:h-60" />

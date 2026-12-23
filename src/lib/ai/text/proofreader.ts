@@ -1,4 +1,6 @@
 import type { Linter } from "harper.js";
+import { assetFiles } from "@/config/assets";
+import { fetchAsset } from "@/lib/assets";
 import { ToolError } from "@/lib/errors";
 
 export type Dialect = "us" | "uk" | "in";
@@ -21,13 +23,7 @@ export async function proofread(text: string, dialect: Dialect): Promise<Finding
   try {
     linter ??= (async () => {
       // Fetched here, because the library waits forever when its own download fails.
-      const load = async (options?: RequestInit) => {
-        const response = await fetch("/harper/harper.wasm", options);
-        if (!response.ok) throw new Error("download");
-        return response.arrayBuffer();
-      };
-      // A full disk can make the browser drop a download that it tries to keep.
-      const program = await load().catch(() => load({ cache: "no-store" }));
+      const program = await fetchAsset(assetFiles.proofreader);
       const address = URL.createObjectURL(new Blob([program], { type: "application/wasm" }));
       const made = new WorkerLinter({ binary: createBinaryModuleFromUrl(address, "slim") });
       await made.setup();

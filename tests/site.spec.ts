@@ -228,5 +228,8 @@ test("the security policy blocks documents from leaving", async ({ page }) => {
   const blocked = await page.evaluate(() => fetch("https://example.com/", { method: "POST", body: "x" }).then(() => false, () => true));
   expect(blocked).toBe(true);
   const policy = (await page.request.get("/")).headers()["content-security-policy"];
-  expect(policy).toContain("connect-src 'self' blob: data:;");
+  // At most one other address: the host of the AI models, when the build has one.
+  const host = process.env.NEXT_PUBLIC_ASSET_BASE_URL ? ` ${new URL(process.env.NEXT_PUBLIC_ASSET_BASE_URL).origin}` : "";
+  expect(policy).toContain(`connect-src 'self'${host} blob: data:;`);
+  expect(policy).toMatch(/script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval';/);
 });
