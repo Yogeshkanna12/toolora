@@ -6,6 +6,7 @@ import {
   MessageCircleQuestionMark, PenLine, Scaling, ScanSearch, Scissors, Sparkles, Star, WandSparkles,
 } from "lucide-react";
 import { BotMessageSquare, Languages, Lightbulb, MailPlus, ScrollText, SpellCheck } from "lucide-react";
+import { BookOpenCheck, BookOpenText, MicVocal, Presentation, ScanText, Tag, Workflow } from "lucide-react";
 import type { CategoryId } from "@/config/categories";
 import type { ToolId } from "@/config/tools";
 
@@ -34,6 +35,12 @@ const toolIcons: Record<ToolId, LucideIcon> = {
   "translate-text": Languages,
   proofread: SpellCheck,
   explain: Lightbulb,
+  "lecture-notes": BookOpenText,
+  "diagram-generator": Workflow,
+  "viva-practice": MicVocal,
+  "handwriting-to-text": ScanText,
+  "presentation-generator": Presentation,
+  "product-description": Tag,
 };
 
 const categoryIcons: Record<CategoryId, LucideIcon> = {
@@ -42,6 +49,7 @@ const categoryIcons: Record<CategoryId, LucideIcon> = {
   "ai-photo": WandSparkles,
   "ai-video": ScanSearch,
   "ai-assistant": BotMessageSquare,
+  "ai-education": BookOpenCheck,
   text: PenLine,
   math: Calculator,
   media: Clapperboard,

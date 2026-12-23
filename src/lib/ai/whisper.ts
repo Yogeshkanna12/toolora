@@ -1,3 +1,5 @@
+import { assetFiles } from "@/config/assets";
+import { fetchAsset } from "@/lib/assets";
 import { logMel } from "./mel";
 import type { Segment, Transcript } from "./protocol";
 import { VOICE_FRAME, voiceActivity } from "./voice";
@@ -24,10 +26,12 @@ interface Vocabulary {
 
 let vocabulary: Promise<Vocabulary> | undefined;
 const loadVocabulary = () =>
-  (vocabulary ??= fetch("/models/speech.json").then((response) => {
-    if (!response.ok) throw new Error("MODEL_DOWNLOAD");
-    return response.json() as Promise<Vocabulary>;
-  }));
+  (vocabulary ??= fetchAsset(assetFiles.speech)
+    .then((data) => JSON.parse(new TextDecoder().decode(data)) as Vocabulary)
+    .catch((error) => {
+      vocabulary = undefined;
+      throw error;
+    }));
 
 function decodeText(tokens: number[], { tokens: table }: Vocabulary): string {
   const binary = tokens.map((token) => atob(table[token] ?? "")).join("");

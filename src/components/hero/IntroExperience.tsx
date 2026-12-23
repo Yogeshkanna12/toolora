@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { siteConfig } from "@/config/site";
-import { INTRO_SEEN_KEY } from "./intro-bootstrap";
 
 // Three.js is only ever downloaded by someone about to watch the introduction.
 const IntroScene = dynamic(() => import("./IntroScene"), { ssr: false });
@@ -33,11 +32,6 @@ export function IntroExperience() {
     const root = document.documentElement;
     if (root.dataset.intro !== "play") return;
     root.dataset.intro = "leaving";
-    try {
-      localStorage.setItem(INTRO_SEEN_KEY, "1");
-    } catch {
-      // Private browsing: the introduction simply plays again next time.
-    }
     setLeaving(true);
     window.setTimeout(() => {
       delete root.dataset.intro;

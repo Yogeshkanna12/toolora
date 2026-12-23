@@ -1,0 +1,4 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "[ \"$VERCEL_ENV\" != \"production\" ] && [ -z \"$NEXT_PUBLIC_ASSET_BASE_URL\" ]"
+}

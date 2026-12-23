@@ -1,11 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { chromium, expect, test, type Page } from "@playwright/test";
 import { tools } from "../src/config/tools";
 import { addFiles } from "./helpers";
 
-const routes = ["/", "/tools", "/tools/pdf", "/tools/image", "/tools/ai-photo", "/tools/ai-video", "/tools/ai-assistant", ...tools.map((tool) => tool.href), "/about", "/contact"];
+const routes = ["/", "/tools", "/tools/pdf", "/tools/image", "/tools/ai-photo", "/tools/ai-video", "/tools/ai-assistant", "/tools/ai-education", ...tools.map((tool) => tool.href), "/about", "/contact"];
 
 test("no page overflows sideways at any supported width", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("intro-seen", "1"));
   for (const width of [320, 375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     for (const route of routes) {
@@ -30,7 +29,6 @@ test("tool workspaces fit a 320px screen", async ({ page }) => {
 test("each page has its own title, description, canonical URL, share image and one h1", async ({ page }) => {
   const titles = new Set<string>();
   const descriptions = new Set<string>();
-  await page.addInitScript(() => localStorage.setItem("intro-seen", "1"));
   for (const route of routes) {
     await page.goto(route);
     titles.add(await page.title());
@@ -50,19 +48,71 @@ test("sitemap and robots are served", async ({ request }) => {
   expect(await (await request.get("/robots.txt")).text()).toContain("sitemap.xml");
 });
 
-test("the introduction has no skip button, plays once and hands over by itself", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator(".intro")).toBeVisible();
-  await expect(page.getByRole("button", { name: /skip/i })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Explore All Tools" })).toBeVisible({ timeout: 14_000 });
-  await expect(page.locator(".intro")).toBeHidden();
-  await page.reload();
-  await expect(page.getByRole("link", { name: "Explore All Tools" })).toBeVisible({ timeout: 2_000 });
-  await expect(page.locator(".intro")).toBeHidden();
+test("the introduction starts every fresh visit, and never plays inside the site", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  // A mark left by an earlier version of the site must not matter.
+  await context.addInitScript(() => { localStorage.setItem("intro-seen", "1"); sessionStorage.setItem("intro-seen", "1"); });
+  const problems: string[] = [];
+  const watch = (page: Page) => page.on("pageerror", (error) => problems.push(error.message)).on("console", (message) => { if (message.type() === "error") problems.push(message.text()); });
+  const plays = async (page: Page) => {
+    await expect(page.locator(".intro")).toBeVisible();
+    await expect(page.getByRole("button", { name: /skip/i })).toHaveCount(0);
+    await expect(page.locator(".intro")).toBeHidden({ timeout: 14_000 });
+    await expect(page.getByRole("link", { name: "Explore All Tools" })).toBeVisible();
+  };
+  const first = await context.newPage();
+  watch(first);
+  await first.goto("/");
+  await plays(first);
+  await first.reload();
+  await plays(first);
+
+  // Through the site and back home, by link and by the Back button.
+  await first.getByRole("link", { name: "Explore All Tools" }).click();
+  await expect(first).toHaveURL(/\/tools$/);
+  await first.goBack();
+  await expect(first.getByRole("link", { name: "Explore All Tools" })).toBeVisible({ timeout: 2000 });
+  await expect(first.locator(".intro")).toBeHidden();
+  await first.goto("/tools");
+  await first.getByRole("banner").getByRole("link", { name: "Home", exact: true }).click();
+  await expect(first.getByRole("link", { name: "Explore All Tools" })).toBeVisible({ timeout: 2000 });
+  await expect(first.locator(".intro")).toBeHidden();
+  // An inside link that does load a new page.
+  await first.goto("/", { referer: new URL("/tools", first.url()).href });
+  await expect(first.getByRole("link", { name: "Explore All Tools" })).toBeVisible({ timeout: 2000 });
+  await expect(first.locator(".intro")).toBeHidden();
+  await first.close();
+
+  const later = await context.newPage();
+  watch(later);
+  await later.goto("/");
+  await plays(later);
+  expect(problems).toEqual([]);
+  await context.close();
+});
+
+test("a closed and reopened browser shows the introduction again", async ({}, info) => {
+  const profile = info.outputPath("profile");
+  for (let visit = 0; visit < 2; visit++) {
+    const context = await chromium.launchPersistentContext(profile, { reducedMotion: "reduce", baseURL: info.project.use.baseURL });
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page.locator(".intro"), `visit ${visit + 1}`).toBeVisible();
+    await expect(page.locator(".intro")).toBeHidden({ timeout: 14_000 });
+    await context.close();
+  }
+});
+
+test("a direct link to a tool or a section opens it at once", async ({ page }) => {
+  for (const path of ["/tools", "/tools/pdf/merge-split-pdf", "/#privacy"]) {
+    await page.goto(path);
+    await expect(page.locator("html")).not.toHaveAttribute("data-intro");
+    await expect(page.locator("h1").first()).toBeVisible({ timeout: 2000 });
+  }
 });
 
 test("removed sections are gone from every page", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("intro-seen", "1"));
   for (const route of routes) {
     await page.goto(route);
     await expect(page.getByRole("heading", { name: /good to know|^questions/i }), route).toHaveCount(0);
@@ -72,7 +122,7 @@ test("removed sections are gone from every page", async ({ page }) => {
 test("the introduction ends by itself", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Explore All Tools" })).toBeVisible({ timeout: 14_000 });
-  expect(await page.evaluate(() => localStorage.getItem("intro-seen"))).toBe("1");
+  expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
 });
 
 test("reduced motion gets a still title and no 3D", async ({ browser }) => {
@@ -82,6 +132,30 @@ test("reduced motion gets a still title and no 3D", async ({ browser }) => {
   await expect(page.locator(".intro-title-static")).toBeVisible();
   await expect(page.locator("canvas")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Explore All Tools" })).toBeVisible({ timeout: 8_000 });
+  await context.close();
+});
+
+test("the hero shows its pictures, and the person never covers the words", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [844, 390], [1024, 768], [1280, 720], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/", { referer: new URL("/tools", test.info().project.use.baseURL).href });
+    const images = page.locator(".hero-scenery img, .hero-person img");
+    await expect(images).toHaveCount(2);
+    await expect.poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
+    const person = (await page.locator(".hero-person").boundingBox())!;
+    for (const part of await page.locator(".hero-copy :is(h1 span, p, a)").all()) {
+      // The words themselves, not the full width of their line.
+      const text = await part.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const box = range.getBoundingClientRect();
+        return { right: box.right, bottom: box.bottom };
+      });
+      expect(text.right <= person.x || text.bottom <= person.y, `${width}x${height}: ${await part.textContent()}`).toBe(true);
+    }
+  }
   await context.close();
 });
 
@@ -154,5 +228,8 @@ test("the security policy blocks documents from leaving", async ({ page }) => {
   const blocked = await page.evaluate(() => fetch("https://example.com/", { method: "POST", body: "x" }).then(() => false, () => true));
   expect(blocked).toBe(true);
   const policy = (await page.request.get("/")).headers()["content-security-policy"];
-  expect(policy).toContain("connect-src 'self' blob: data:;");
+  // At most one other address: the host of the AI models, when the build has one.
+  const host = process.env.NEXT_PUBLIC_ASSET_BASE_URL ? ` ${new URL(process.env.NEXT_PUBLIC_ASSET_BASE_URL).origin}` : "";
+  expect(policy).toContain(`connect-src 'self'${host} blob: data:;`);
+  expect(policy).toMatch(/script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval';/);
 });

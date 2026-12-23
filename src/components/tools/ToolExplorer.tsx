@@ -23,7 +23,7 @@ export function ToolExplorer() {
           <p className="mt-2 text-muted">{category.description}</p>
           <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {toolsByCategory(category.id).map((tool) => (
-              <li key={tool.id}><ToolCard tool={tool} /></li>
+              <li key={tool.id} className="reveal"><ToolCard tool={tool} /></li>
             ))}
           </ul>
         </section>
@@ -35,7 +35,7 @@ export function ToolExplorer() {
           <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {planned.flatMap((category) =>
               category.planned.map((item) => (
-                <li key={item.name}><PlannedCard {...item} category={category.id} /></li>
+                <li key={item.name} className="reveal"><PlannedCard {...item} category={category.id} /></li>
               )),
             )}
           </ul>

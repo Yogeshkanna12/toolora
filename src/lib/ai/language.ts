@@ -1,3 +1,5 @@
+import { assetFiles } from "@/config/assets";
+import { fetchAsset } from "@/lib/assets";
 import type { Answer } from "./protocol";
 import type { RunModel } from "./worker";
 
@@ -7,10 +9,12 @@ const UNKNOWN = 100;
 
 let words: Promise<Map<string, number>> | undefined;
 const loadWords = () =>
-  (words ??= fetch("/models/words.txt").then(async (response) => {
-    if (!response.ok) throw new Error("MODEL_DOWNLOAD");
-    return new Map((await response.text()).split("\n").map((word, index) => [word.trim(), index]));
-  }));
+  (words ??= fetchAsset(assetFiles.words)
+    .then((data) => new Map(new TextDecoder().decode(data).split("\n").map((word, index) => [word.trim(), index])))
+    .catch((error) => {
+      words = undefined;
+      throw error;
+    }));
 
 interface Piece {
   id: number;

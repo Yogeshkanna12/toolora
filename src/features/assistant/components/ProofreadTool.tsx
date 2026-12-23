@@ -14,7 +14,7 @@ import { ToolError } from "@/lib/errors";
 import { useTask } from "@/lib/use-task";
 import { check, type Checked, type Proof } from "../proofread";
 import { compare } from "../text";
-import { CopyButton, DownloadButton, ModelNotice, panel, useWriter } from "./parts";
+import { CopyButton, DownloadButton, panel, ServiceNotice, useConsent } from "./parts";
 import { isTooLong, TextInput } from "./TextInput";
 
 const EXAMPLE = `Hello Mr Ahmed,
@@ -49,7 +49,7 @@ export function ProofreadTool() {
   const [draft, setDraft] = useState<Proof | null>(null);
   const [kept, setKept] = useState<Set<number>>(new Set());
   const { state, run, reset } = useTask<Proof>();
-  useWriter();
+  const { guard, dialog } = useConsent();
   const working = state.status === "working";
   const proof = state.status === "done" ? state.result : draft;
   const changed = proof?.parts.flatMap((part, index) => (part.before === part.after ? [] : [{ ...part, index }])) ?? [];
@@ -131,13 +131,13 @@ export function ProofreadTool() {
           <OptionGroup<"deep" | "quick">
             legend="How to check" layout="rows" value={mode} onChange={setMode} disabled={working}
             options={[
-              { value: "deep", label: "Thorough", hint: "Rules and AI, sentence by sentence. Finds the most." },
+              { value: "deep", label: "Thorough", hint: "Rules and AI. Finds the most." },
               { value: "quick", label: "Quick", hint: "Spelling, repeated words and common mistakes, in seconds" },
             ]}
           />
           <OptionGroup<Dialect> legend="English" value={dialect} onChange={setDialect} disabled={working} options={[{ value: "us", label: "US" }, { value: "uk", label: "UK" }, { value: "in", label: "India" }]} />
-          <Button size="lg" className="w-full" disabled={working || !text.trim() || isTooLong(text, LIMITS.proofreadCharacters)} onClick={start}>{state.status === "done" ? "Check again" : "Check text"}</Button>
-          {mode === "deep" ? <ModelNotice models={["writer"]} refresh={state.status} /> : <p className="border-t border-line pt-5 text-sm leading-relaxed text-muted">The check runs on your device. Your text is never uploaded. The first use loads a 20 MB dictionary.</p>}
+          <Button size="lg" className="w-full" disabled={working || !text.trim() || isTooLong(text, LIMITS.proofreadCharacters)} onClick={() => (mode === "deep" ? guard(start) : start())}>{state.status === "done" ? "Check again" : "Check text"}</Button>
+          <div>{mode === "deep" ? <ServiceNotice /> : <p className="border-t border-line pt-5 text-sm leading-relaxed text-muted">The quick check runs on your device, and your text is not sent anywhere. The first use loads a dictionary of about 8 MB.</p>}{dialog}</div>
         </>
       }
     />

@@ -24,7 +24,13 @@ export type ToolId =
   | "writing-assistant"
   | "translate-text"
   | "proofread"
-  | "explain";
+  | "explain"
+  | "lecture-notes"
+  | "diagram-generator"
+  | "viva-practice"
+  | "handwriting-to-text"
+  | "presentation-generator"
+  | "product-description";
 
 /**
  * Everything the dashboard, search, navigation and sitemap need to know about
@@ -360,6 +366,84 @@ export const tools: Tool[] = [
     addedAt: "2026-12-22",
     featured: false,
     related: ["summarize-text", "video-assistant", "translate-text"],
+  },
+  {
+    id: "lecture-notes",
+    name: "Lecture-to-Notes Converter",
+    description: "Turn a lecture recording or transcript into structured study notes.",
+    category: "ai-education",
+    href: "/tools/ai-education/lecture-notes",
+    from: "Lecture",
+    to: "Notes",
+    keywords: ["lecture", "notes", "recording", "audio", "transcribe", "transcription", "transcript", "speech to text", "mp3", "class", "study", "student", "revision", "summary", "definitions", "practice questions", "ai"],
+    addedAt: "2026-12-23",
+    featured: true,
+    related: ["viva-practice", "handwriting-to-text", "summarize-text"],
+  },
+  {
+    id: "diagram-generator",
+    name: "AI Diagram Generator",
+    description: "Describe a process or an idea and get a real diagram to save.",
+    category: "ai-education",
+    href: "/tools/ai-education/diagram-generator",
+    from: "Description",
+    to: "Diagram",
+    keywords: ["diagram", "flowchart", "flow chart", "mind map", "mindmap", "process", "architecture", "concept map", "workflow", "chart", "draw", "visual", "svg", "png", "ai"],
+    addedAt: "2026-12-23",
+    featured: true,
+    related: ["presentation-generator", "explain", "lecture-notes"],
+  },
+  {
+    id: "viva-practice",
+    name: "AI Viva Practice Assistant",
+    description: "Practise for an oral exam, one question at a time, with feedback.",
+    category: "ai-education",
+    href: "/tools/ai-education/viva-practice",
+    from: "Topic",
+    to: "Confidence",
+    keywords: ["viva", "oral exam", "examination", "exam", "practice", "practise", "questions", "quiz", "interview", "defence", "defense", "thesis", "project", "student", "feedback", "ai"],
+    addedAt: "2026-12-23",
+    featured: false,
+    related: ["lecture-notes", "explain", "presentation-generator"],
+  },
+  {
+    id: "handwriting-to-text",
+    name: "Handwritten Notes to Digital Text",
+    description: "Turn photos or scans of handwriting into text that you can edit.",
+    category: "ai-education",
+    href: "/tools/ai-education/handwriting-to-text",
+    from: "Handwriting",
+    to: "Text",
+    keywords: ["handwriting", "handwritten", "ocr", "scan", "photo to text", "image to text", "recognise", "recognize", "notes", "digitise", "digitize", "extract text", "pdf", "ai"],
+    addedAt: "2026-12-23",
+    featured: true,
+    related: ["lecture-notes", "summarize-text", "proofread"],
+  },
+  {
+    id: "presentation-generator",
+    name: "AI Presentation Generator",
+    description: "Make an editable PowerPoint from a document, text or topic.",
+    category: "ai-education",
+    href: "/tools/ai-education/presentation-generator",
+    from: "Content",
+    to: "PPTX",
+    keywords: ["presentation", "powerpoint", "pptx", "ppt", "slides", "slide deck", "deck", "speaker notes", "outline", "talk", "ai"],
+    addedAt: "2026-12-23",
+    featured: true,
+    related: ["diagram-generator", "summarize-text", "lecture-notes"],
+  },
+  {
+    id: "product-description",
+    name: "AI Product Description Generator",
+    description: "Write product texts in three lengths from the facts you give.",
+    category: "ai-education",
+    href: "/tools/ai-education/product-description",
+    from: "Product facts",
+    to: "Descriptions",
+    keywords: ["product", "description", "seller", "shop", "store", "ecommerce", "e-commerce", "listing", "marketing", "copywriting", "selling points", "highlights", "etsy", "amazon", "ai"],
+    addedAt: "2026-12-23",
+    featured: false,
+    related: ["writing-assistant", "proofread", "translate-text"],
   },
 ];
 

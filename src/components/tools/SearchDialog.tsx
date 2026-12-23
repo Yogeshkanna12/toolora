@@ -27,7 +27,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
       open={open}
       onClose={onClose}
       label="Search tools"
-      className="mx-auto mt-[10vh] mb-auto w-[min(40rem,calc(100vw-2rem))] overflow-hidden rounded-panel border border-line-strong bg-surface text-white shadow-panel backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+      className="mx-auto mt-[10vh] mb-auto w-[min(40rem,calc(100vw-2rem))] overflow-hidden rounded-panel border border-line-strong lit bg-surface text-white shadow-panel backdrop:bg-black/60 backdrop:backdrop-blur-sm"
     >
       <Palette onClose={onClose} />
     </Dialog>

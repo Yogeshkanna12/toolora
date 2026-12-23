@@ -4,7 +4,7 @@ import { pageMetadata } from "@/lib/metadata";
 export const metadata = pageMetadata({
   title: "Free AI everyday assistant",
   description:
-    "Five free AI text tools that run in your browser: summaries, writing, translation, proofreading and explanations. Your text is never uploaded.",
+    "Five free AI text tools: summaries, writing, translation, proofreading and explanations. They start at once, with no sign-up and nothing to install.",
   path: "/tools/ai-assistant",
 });
 

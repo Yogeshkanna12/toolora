@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 import { ToolError } from "@/lib/errors";
 import { useTask } from "@/lib/use-task";
 import { explain, outOfReach, type Level, type Style, type Turn } from "../explain";
-import { Caution, CopyButton, DownloadButton, field, ModelNotice, panel, plainText, RichText, useWriter } from "./parts";
+import { Caution, CopyButton, DownloadButton, field, panel, plainText, RichText, ServiceNotice, useConsent } from "./parts";
 import { TextInput } from "./TextInput";
 
 const EXAMPLES = {
@@ -30,7 +30,7 @@ export function ExplainTool() {
   const [next, setNext] = useState("");
   const [pending, setPending] = useState<{ question: string; draft: string } | null>(null);
   const { state, run, reset } = useTask<Turn>();
-  useWriter();
+  const { guard, dialog } = useConsent();
   const working = state.status === "working";
   const started = turns.length > 0 || pending !== null;
 
@@ -39,7 +39,7 @@ export function ExplainTool() {
     const text = about === "text" ? passage.trim() : "";
     void run(async (context) => {
       const found = await detectLanguage(text || asked);
-      if (found.language !== "en" && (found.language || found.other) && (text || asked).length > 25) throw new ToolError("The model explains reliably in English only. Translate your text with AI Translator first.");
+      if (found.language !== "en" && (found.language || found.other) && (text || asked).length > 25) throw new ToolError("This tool explains in English only. Translate your text with AI Translator first.");
       return explain({ question: asked, passage: text, level, style, turns: earlier.filter((turn) => turn.answer), anyway }, context, (draft) => setPending({ question: asked, draft }));
     }).then((turn) => {
       setPending(null);
@@ -57,7 +57,7 @@ export function ExplainTool() {
     setNext("");
   };
 
-  const transcript = turns.filter((turn) => turn.answer).map((turn) => `${turn.question || "What does this text mean?"}\n\n${turn.core ? `${turn.core}\n\n` : ""}${plainText(turn.answer)}`).join("\n\n---\n\n");
+  const transcript = turns.filter((turn) => turn.answer).map((turn) => `${turn.question || "What does this text mean?"}\n\n${plainText(turn.answer)}`).join("\n\n---\n\n");
   const ready = about === "topic" ? question.trim() : passage.trim();
 
   return (
@@ -68,7 +68,7 @@ export function ExplainTool() {
             <TextInput label="What do you want to understand?" placeholder="A question or a topic, for example: How do solar panels work?" rows={3} limit={500} value={question} example={EXAMPLES.topic} disabled={working || turns.length > 0} onChange={(text) => { setQuestion(text); restart(); }} />
           ) : (
             <div className={panel}>
-              <TextInput bare upload label="Text to explain" placeholder="Paste up to about 900 words" rows={7} value={passage} example={EXAMPLES.text} disabled={working || turns.length > 0} onChange={(text) => { setPassage(text); restart(); }} />
+              <TextInput bare upload label="Text to explain" placeholder="Paste up to about 1,300 words" rows={7} value={passage} example={EXAMPLES.text} disabled={working || turns.length > 0} onChange={(text) => { setPassage(text); restart(); }} />
               <label htmlFor={questionId} className="mt-5 block text-sm font-medium">Your question about it <span className="font-normal text-muted">(optional)</span></label>
               <input id={questionId} type="text" maxLength={500} value={question} disabled={working || turns.length > 0} onChange={(event) => setQuestion(event.target.value)} placeholder="Leave empty to explain all of it" className={cn(field, "mt-2.5")} />
             </div>
@@ -88,20 +88,19 @@ export function ExplainTool() {
                   return (
                     <li key={i} className="border-t border-line pt-5 first:border-0 first:pt-0">
                       {turn.question && <p dir="auto" className="mb-3 font-ui font-semibold text-accent wrap-anywhere">{turn.question}</p>}
-                      {turn.core && <p dir="auto" className="mb-4 text-lg leading-relaxed font-medium">{turn.core}</p>}
                       {turn.answer ? <RichText text={turn.answer} /> : (
                         <div className="space-y-4">
-                          <Caution>{outOfReach(turn.question) ?? "The model does not seem to know this well: it gave different answers when asked several times. An explanation could be wrong or made up."}</Caution>
+                          <Caution>{outOfReach(turn.question)}</Caution>
                           <p className="leading-relaxed text-muted">For a dependable answer, find a text about it and choose “A text I have”. The explanation is then based on that text.</p>
-                          {last && !working && <Button variant="secondary" size="sm" onClick={() => ask(turn.question, turns.slice(0, -1), true)}>Explain anyway</Button>}
+                          {last && !working && <Button variant="secondary" size="sm" onClick={() => guard(() => ask(turn.question, turns.slice(0, -1), true))}>Explain anyway</Button>}
                         </div>
                       )}
                       {turn.answer && (
                         <div className="mt-4 space-y-2">
-                          {!turn.sure && <Caution>The model was not sure about this. Treat the answer as a guess and check it elsewhere.</Caution>}
-                          {turn.sure && !turn.passage && <Caution>{turn.core ? "The first sentence is the answer the model gave most consistently when asked five times. The details below it" : "These details"} can contain mistakes. Check what matters to you.</Caution>}
-                          {turn.doubts.length > 0 && <Caution>Not in your text: {turn.doubts.join(", ")}. The model added this itself, so check it.</Caution>}
-                          {turn.sums && <Caution>Small AI models are poor at arithmetic. Check the amounts with a calculator.</Caution>}
+                          {!turn.sure && <Caution>The AI cannot know this for certain. Treat the answer as a guess and check it elsewhere.</Caution>}
+                          {turn.sure && !turn.passage && <Caution>AI can make mistakes. Check what matters to you.</Caution>}
+                          {turn.doubts.length > 0 && <Caution>Not in your text: {turn.doubts.join(", ")}. The AI added this itself, so check it.</Caution>}
+                          {turn.sums && <Caution>AI can get arithmetic wrong. Check the amounts with a calculator.</Caution>}
                         </div>
                       )}
                     </li>
@@ -133,9 +132,9 @@ export function ExplainTool() {
             legend="Style" layout="rows" value={style} onChange={setStyle} disabled={working || turns.length > 0}
             options={[{ value: "simple", label: "Simple explanation" }, { value: "steps", label: "Step by step" }, { value: "example", label: "With a practical example" }, { value: "terms", label: "Explain difficult words" }]}
           />
-          <Button size="lg" className="w-full" disabled={working || !ready || question.length > 500 || turns.length > 0} onClick={() => ask(question.trim(), [])}>Explain</Button>
-          <p className="text-sm leading-relaxed text-muted">This is a small AI model. It can be wrong, even when it sounds certain. Do not rely on it for health, legal or money decisions.</p>
-          <ModelNotice models={["writer"]} refresh={state.status} />
+          <Button size="lg" className="w-full" disabled={working || !ready || question.length > 500 || turns.length > 0} onClick={() => guard(() => ask(question.trim(), []))}>Explain</Button>
+          <p className="text-sm leading-relaxed text-muted">The AI can be wrong, even when it sounds certain. Do not rely on it for health, legal or money decisions.</p>
+          <div><ServiceNotice />{dialog}</div>
         </>
       }
     />

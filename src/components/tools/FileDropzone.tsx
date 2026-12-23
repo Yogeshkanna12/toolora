@@ -15,10 +15,12 @@ interface FileDropzoneProps {
   disabled?: boolean;
   /** How many more files fit. Extra files are reported, not silently dropped. */
   remaining?: number;
+  /** What happens to the file, where it does not stay on the device. */
+  privacy?: string;
   onFiles: (files: File[]) => void;
 }
 
-export function FileDropzone({ kind, multiple = false, compact = false, disabled = false, remaining = Infinity, onFiles }: FileDropzoneProps) {
+export function FileDropzone({ kind, multiple = false, compact = false, disabled = false, remaining = Infinity, privacy = "Files stay on your device.", onFiles }: FileDropzoneProps) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
@@ -78,9 +80,9 @@ export function FileDropzone({ kind, multiple = false, compact = false, disabled
       <div
         {...dragHandlers}
         className={cn(
-          "relative rounded-card border border-dashed transition-colors duration-200",
+          "group relative rounded-card border border-dashed transition-colors duration-200",
           "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-3 has-[input:focus-visible]:outline-accent",
-          dragging ? "border-primary bg-primary/15" : "border-line-strong hover:border-primary hover:bg-primary/5",
+          dragging ? "drop-live border-transparent bg-primary/20" : "border-line-strong hover:border-accent/60 hover:bg-primary/10",
           blocked && "opacity-60",
           compact ? "px-4 py-3" : "px-6 py-14 text-center md:py-20",
         )}
@@ -101,13 +103,13 @@ export function FileDropzone({ kind, multiple = false, compact = false, disabled
           </label>
         ) : (
           <div className="pointer-events-none flex flex-col items-center">
-            <CloudUpload aria-hidden strokeWidth={1.25} className="size-14 text-accent" />
+            <CloudUpload aria-hidden strokeWidth={1.25} className={cn("size-14 text-accent transition-transform duration-300 ease-out-soft", dragging ? "-translate-y-2 scale-110" : "group-hover:-translate-y-1")} />
             <p className="mt-5 font-ui text-xl font-semibold tracking-tight">
               {dragging ? `Drop to add ${noun}` : checking ? "Checking files" : `Drag and drop ${multiple ? `your ${rule.label} files` : `a ${rule.label} file`} here`}
             </p>
             <label htmlFor={inputId} className={buttonClass("primary", "md", "mt-5")}>Browse Files</label>
             <p className="mt-5 text-sm text-muted">
-              {rule.extensions.join(", ")} up to {formatSize(rule.maxBytes)}{multiple && " each"}. Files stay on your device.
+              {rule.extensions.join(", ")} up to {formatSize(rule.maxBytes)}{multiple && " each"}. {privacy}
             </p>
           </div>
         )}

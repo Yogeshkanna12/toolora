@@ -9,6 +9,7 @@ import { ToolSearch } from "@/components/tools/ToolSearch";
 import { Badge } from "@/components/ui/Badge";
 import { categories, getCategory } from "@/config/categories";
 import { recentTools, tools, toolsByCategory } from "@/config/tools";
+import { assetHost } from "@/config/assets";
 import { siteConfig } from "@/config/site";
 import { JsonLd } from "@/components/JsonLd";
 
@@ -30,14 +31,16 @@ const reasons = [
 ];
 
 const privacyFacts = [
-  "Files are opened, processed and saved in your browser's memory, including by the AI tools.",
-  "The site's security policy tells your browser to refuse connections to other servers, so a file cannot be sent to one.",
-  "AI models are downloaded from this site the first time you use them, then kept in your browser. The traffic only goes one way.",
+  "The PDF and image tools and the AI photo and video tools open, process and save files in your browser's memory. Those files are not uploaded.",
+  assetHost
+    ? "The site's security policy tells your browser to refuse connections to other servers. The one exception holds our AI models. It only sends files to you, and gets none of yours."
+    : "The site's security policy tells your browser to refuse connections to other servers.",
+  "The AI text, education and productivity tools are different. They send your text, through our server, to Cloudflare, which runs the AI. The handwriting tool also sends pictures of your pages, and the lecture tool the sound of your recording. Each asks you before the first time. We do not store any of it, and it is not used to train AI.",
   "There are no analytics scripts, tracking cookies or accounts.",
   "Closing the page, or pressing Start over, discards the file.",
 ];
 
-const heading = "display-heading text-[clamp(2.25rem,5vw,3.75rem)]";
+const heading = "reveal display-heading text-[clamp(2.25rem,5vw,3.75rem)]";
 
 export default function HomePage() {
   const live = categories.filter((category) => category.href);
@@ -78,17 +81,17 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="new" className="border-y border-line bg-surface" aria-labelledby="new-heading">
+      <section id="new" className="valley border-y border-line" aria-labelledby="new-heading">
         <div className="container-page grid gap-10 py-20 md:py-24 lg:grid-cols-[1fr_1.7fr] lg:gap-16">
           <div>
             <h2 id="new-heading" className={heading}>Recently added</h2>
             <p className="mt-5 max-w-sm leading-relaxed text-muted">
-              AI tools for photos, videos and text are here. They run on your own device, so what you open or write stays with you.
+              AI tools for studying and for work are here: lecture notes, diagrams, viva practice, handwriting, slides and product texts. They start at once, with nothing to install.
             </p>
           </div>
           <ul className="divide-y divide-line border-y border-line">
             {recentTools.slice(0, 6).map((tool) => (
-              <li key={tool.id}>
+              <li key={tool.id} className="reveal">
                 <Link href={tool.href} className="group flex items-center gap-4 py-4 sm:gap-5">
                   <ToolIcon id={tool.id} className="size-6 shrink-0 text-accent" />
                   <span className="min-w-0 flex-1 font-ui text-lg font-semibold tracking-tight transition-colors group-hover:text-accent">{tool.name}</span>
@@ -105,7 +108,7 @@ export default function HomePage() {
         <h2 id="categories-heading" className={heading}>Explore categories</h2>
         <div className="mt-10 grid gap-4 md:grid-cols-2">
           {live.map((category) => (
-            <div key={category.id} className="flex flex-col rounded-panel bg-secondary p-7 md:p-8 md:last-of-type:odd:col-span-2">
+            <div key={category.id} data-scene={category.id} className="scene reveal flex flex-col overflow-hidden rounded-panel border border-line bg-surface p-7 md:p-8 md:last-of-type:odd:col-span-2">
               <CategoryIcon id={category.id} className="size-10 text-accent" />
               <h3 className="mt-6 font-ui text-2xl font-semibold tracking-tight">{category.name}</h3>
               <p className="mt-2 leading-relaxed text-white/75">{category.description}</p>
@@ -138,7 +141,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="privacy" className="border-y border-line bg-surface" aria-labelledby="privacy-heading">
+      <section id="privacy" className="valley border-y border-line" aria-labelledby="privacy-heading">
         <div className="container-page grid gap-12 py-20 md:py-24 lg:grid-cols-2 lg:gap-20">
           <div>
             <h2 id="privacy-heading" className={heading}>Your files stay yours. Literally.</h2>
@@ -149,7 +152,7 @@ export default function HomePage() {
           </div>
           <ul className="space-y-5 self-center">
             {privacyFacts.map((fact) => (
-              <li key={fact} className="flex gap-4 leading-relaxed">
+              <li key={fact} className="reveal flex gap-4 leading-relaxed">
                 <Check aria-hidden className="mt-1 size-5 shrink-0 text-accent" />
                 {fact}
               </li>
@@ -162,7 +165,7 @@ export default function HomePage() {
         <h2 id="why" className={heading}>Why use {siteConfig.name}?</h2>
         <div className="mt-10 grid gap-10 border-t border-line pt-10 md:grid-cols-3 md:gap-12">
           {reasons.map((reason) => (
-            <div key={reason.title}>
+            <div key={reason.title} className="reveal">
               <h3 className="font-display text-[1.75rem] leading-tight tracking-tight">{reason.title}</h3>
               <p className="mt-3 leading-relaxed text-muted">{reason.body}</p>
             </div>

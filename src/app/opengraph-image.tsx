@@ -15,7 +15,7 @@ export default async function OpenGraphImage() {
         style={{
           width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between",
           padding: 80, color: "#fff", fontFamily: "Instrument Serif",
-          background: "linear-gradient(135deg, #0d0b13 45%, #2b2344 80%, #7b39fc 130%)",
+          background: "linear-gradient(135deg, #0a1410 45%, #1b4332 80%, #2f9a66 130%)",
         }}
       >
         <div style={{ display: "flex", fontSize: 44 }}>{siteConfig.name}</div>
@@ -23,7 +23,7 @@ export default async function OpenGraphImage() {
           <span>Everything You Need.</span>
           <span>Nothing You Need to Pay.</span>
         </div>
-        <div style={{ display: "flex", fontSize: 34, color: "#aaa5b7" }}>100% Free · No Ads · No Subscriptions</div>
+        <div style={{ display: "flex", fontSize: 34, color: "#a9b8ae" }}>100% Free · No Ads · No Subscriptions</div>
       </div>
     ),
     { ...size, fonts: [{ name: "Instrument Serif", data: font, weight: 400, style: "normal" }] },

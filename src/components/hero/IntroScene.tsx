@@ -58,7 +58,7 @@ function StudioLight() {
   const { gl, scene } = useThree();
   useEffect(() => {
     const studio = new THREE.Scene();
-    studio.background = new THREE.Color("#0a0713");
+    studio.background = new THREE.Color("#07100c");
     const panel = (color: string, strength: number, size: [number, number], position: [number, number, number]) => {
       const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(...size),
@@ -69,10 +69,10 @@ function StudioLight() {
       studio.add(mesh);
     };
     panel("#ffffff", 9, [9, 2.2], [0, 7, 4]);
-    panel("#f1eaff", 5, [2, 8], [-8, 1, 5]);
-    panel("#7b39fc", 12, [3, 9], [9, 0, 1]);
-    panel("#5a2bd0", 6, [12, 2], [0, -7, 2]);
-    panel("#d9caff", 1.6, [10, 6], [0, 0, 10]);
+    panel("#fff2d8", 5, [2, 8], [-8, 1, 5]);
+    panel("#2fae74", 10, [3, 9], [9, 0, 1]);
+    panel("#7a5cc4", 6, [12, 2], [0, -7, 2]);
+    panel("#d8f3e2", 1.6, [10, 6], [0, 0, 10]);
 
     const generator = new THREE.PMREMGenerator(gl);
     const target = generator.fromScene(studio, 0.03);
@@ -94,7 +94,7 @@ function StudioLight() {
   return (
     <>
       <directionalLight position={[-4, 6, 8]} intensity={1.6} color="#ffffff" />
-      <pointLight position={[7, -2, 4]} intensity={70} color="#8b50fd" />
+      <pointLight position={[7, -2, 4]} intensity={70} color="#43c487" />
     </>
   );
 }
@@ -135,7 +135,7 @@ function Title({ text, font, leaving, onReady }: SceneProps & { font: Font }) {
 
   const material = useMemo(
     () => new THREE.MeshPhysicalMaterial({
-      color: "#d6c6ff",
+      color: "#cfeedb",
       metalness: 0.92,
       roughness: 0.2,
       clearcoat: 0.6,

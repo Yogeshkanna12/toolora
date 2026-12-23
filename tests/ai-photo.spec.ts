@@ -440,3 +440,34 @@ test("a failed model download is explained and can be retried", async ({ page })
   await page.getByRole("button", { name: "Remove object" }).click();
   await expect(page.getByRole("heading", { name: "Object removed" })).toBeVisible(SLOW);
 });
+
+test("an interrupted model download goes on by itself, and is kept for the next visit", async ({ page }) => {
+  await openTool(page, "/tools/ai-photo/remove-object");
+  let asked = 0;
+  await page.route("**/models/eraser*", (route) => (asked++ ? route.continue() : route.abort()));
+  const remove = async () => {
+    await addFiles(page, "ball.jpg");
+    await page.getByRole("application").focus();
+    await page.keyboard.press("Space");
+    await page.getByRole("button", { name: "Remove object" }).click();
+    await expect(page.getByRole("heading", { name: "Object removed" })).toBeVisible(SLOW);
+  };
+  await remove();
+  expect(asked).toBe(2);
+  await page.reload();
+  await remove();
+  expect(asked).toBe(2);
+});
+
+test("a model file with the wrong contents is refused, and is not kept", async ({ page }) => {
+  await openTool(page, "/tools/ai-photo/remove-object");
+  await page.route("**/models/eraser*", (route) => route.fulfill({ body: Buffer.alloc(9181164), headers: { "access-control-allow-origin": "*" } }));
+  await addFiles(page, "ball.jpg");
+  await page.getByRole("application").focus();
+  await page.keyboard.press("Space");
+  await page.getByRole("button", { name: "Remove object" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /connection|download/i })).toBeVisible(SLOW);
+  await page.unroute("**/models/eraser*");
+  await page.getByRole("button", { name: "Remove object" }).click();
+  await expect(page.getByRole("heading", { name: "Object removed" })).toBeVisible(SLOW);
+});

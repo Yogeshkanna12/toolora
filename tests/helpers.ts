@@ -4,8 +4,8 @@ import { join } from "node:path";
 
 export const fixture = (name: string) => join(__dirname, "fixtures", name);
 
-/** Opens a tool and fails the test if the page logs an error or contacts another host. */
-export async function openTool(page: Page, path: string) {
+/** Opens a tool and fails the test if the page logs an error, contacts another host or sends anything it should not. */
+export async function openTool(page: Page, path: string, mayPost?: string) {
   const problems: string[] = [];
   page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
   page.on("console", (message) => {
@@ -14,7 +14,7 @@ export async function openTool(page: Page, path: string) {
   page.on("request", (request) => {
     const url = new URL(request.url());
     if (url.protocol.startsWith("http") && url.hostname !== "localhost") problems.push(`external request: ${url.host}`);
-    if (request.method() !== "GET") problems.push(`${request.method()} request: ${url.pathname}`);
+    if (request.method() !== "GET" && url.pathname !== mayPost) problems.push(`${request.method()} request: ${url.pathname}`);
   });
   await page.goto(path);
   return { check: () => expect(problems).toEqual([]) };

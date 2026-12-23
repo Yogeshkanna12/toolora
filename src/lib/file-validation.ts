@@ -2,7 +2,7 @@ import { LIMITS } from "./constants";
 import { formatSize } from "./format-size";
 import { sniffImage } from "./image-info";
 
-export type FileKind = "pdf" | "jpg" | "image" | "docx" | "video" | "document";
+export type FileKind = "pdf" | "jpg" | "image" | "docx" | "video" | "document" | "audio" | "page";
 
 interface KindRule {
   label: string;
@@ -38,6 +38,19 @@ export const FILE_KINDS: Record<FileKind, KindRule> = {
     mimeTypes: ["text/plain", "text/markdown", "text/x-markdown", "application/pdf", "application/x-pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
     maxBytes: LIMITS.documentBytes,
   },
+  audio: {
+    label: "audio",
+    extensions: [".mp3", ".m4a", ".wav", ".ogg", ".opus", ".flac", ".aac", ".webm", ".mp4"],
+    mimeTypes: ["audio/mpeg", "audio/mp3", "audio/mp4", "audio/x-m4a", "audio/m4a", "audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave", "audio/ogg", "audio/opus", "audio/flac", "audio/x-flac", "audio/aac", "audio/x-aac", "audio/webm", "video/webm", "video/mp4", "video/ogg", "application/ogg"],
+    maxBytes: LIMITS.audioBytes,
+  },
+  /** Pages of handwriting: photos or scans. */
+  page: {
+    label: "JPG, PNG, WebP or PDF",
+    extensions: [".jpg", ".jpeg", ".png", ".webp", ".pdf"],
+    mimeTypes: ["image/jpeg", "image/jpg", "image/pjpeg", "image/png", "image/webp", "application/pdf", "application/x-pdf"],
+    maxBytes: LIMITS.imageBytes,
+  },
 };
 
 export const acceptAttribute = (kind: FileKind) =>
@@ -59,6 +72,7 @@ export async function validateFile(file: File, kind: FileKind): Promise<string |
     if (name.endsWith(".pdf")) return validateFile(file, "pdf");
     if (/\.docx?$/.test(name)) return validateFile(file, "docx");
   }
+  if (kind === "page" && file.size <= rule.maxBytes && /\.(pdf|jpe?g|png|webp|hei[cf])$/.test(name)) return validateFile(file, name.endsWith(".pdf") ? "pdf" : "image");
   if (file.size === 0) return "This file is empty.";
   if (kind === "docx" && name.endsWith(".doc")) {
     return "Older .doc files are not supported. Open it in Word, Google Docs or LibreOffice and save it as .docx.";
@@ -93,6 +107,9 @@ export async function validateFile(file: File, kind: FileKind): Promise<string |
   if (kind === "video" && !(latin1(head.subarray(4, 8)) === "ftyp" || /^(moov|mdat|wide|free)$/.test(latin1(head.subarray(4, 8))) || (head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3))) {
     return "This file has a video name, but its contents are not an MP4, MOV, WebM or MKV video. It may be damaged.";
   }
+  if (kind === "audio" && !isSound(head)) {
+    return "This file has an audio name, but its contents are not a sound file that this tool knows. It may be damaged.";
+  }
   if (kind === "docx") return validateDocx(file, head);
   // UTF-16 text has zero bytes too, but starts with a mark that says so.
   if (kind === "document" && head.includes(0) && !(head[0] === 0xff && head[1] === 0xfe) && !(head[0] === 0xfe && head[1] === 0xff)) {
@@ -102,6 +119,15 @@ export async function validateFile(file: File, kind: FileKind): Promise<string |
 }
 
 const latin1 = (bytes: Uint8Array) => String.fromCharCode(...bytes);
+
+/** First bytes of WAV, FLAC, Ogg, MP3, AAC, MP4 and WebM. */
+function isSound(head: Uint8Array): boolean {
+  const start = latin1(head.subarray(0, 4));
+  return (
+    (start === "RIFF" && latin1(head.subarray(8, 12)) === "WAVE") || start === "fLaC" || start === "OggS" || start.startsWith("ID3") || latin1(head.subarray(4, 8)) === "ftyp" ||
+    (head[0] === 0xff && (head[1] & 0xe0) === 0xe0) || (head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3)
+  );
+}
 
 async function validateDocx(file: File, head: Uint8Array): Promise<string | null> {
   // OLE container: an old .doc with the wrong name, or an encrypted DOCX.
