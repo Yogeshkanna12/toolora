@@ -46,20 +46,22 @@ const sections = [
 
 export default function AboutPage() {
   return (
-    <div className="container-page pt-28 pb-24 md:pt-32">
-      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "About", href: "/about" }]} />
-      <h1 className="display-heading mt-6 max-w-4xl text-[clamp(2.75rem,7vw,5rem)]">Useful things should be easy to reach.</h1>
-      <div className="mt-14 divide-y divide-line border-y border-line">
-        {sections.map((section) => (
-          <section key={section.title} className="grid gap-4 py-10 md:grid-cols-[1fr_1.7fr] md:gap-16">
-            <h2 className="font-display text-3xl tracking-tight">{section.title}</h2>
-            <div className="max-w-2xl space-y-4 text-lg leading-relaxed text-muted">
-              {section.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-            </div>
-          </section>
-        ))}
+    <div className="scene">
+      <div className="container-page pt-28 pb-24 md:pt-32">
+        <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "About", href: "/about" }]} />
+        <h1 className="page-enter display-heading mt-6 max-w-4xl text-[clamp(2.75rem,7vw,5rem)]">Useful things should be easy to reach.</h1>
+        <div className="mt-14 divide-y divide-line border-y border-line">
+          {sections.map((section) => (
+            <section key={section.title} className="reveal grid gap-4 py-10 md:grid-cols-[1fr_1.7fr] md:gap-16">
+              <h2 className="font-display text-3xl tracking-tight">{section.title}</h2>
+              <div className="max-w-2xl space-y-4 text-lg leading-relaxed text-muted">
+                {section.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+              </div>
+            </section>
+          ))}
+        </div>
+        <ButtonLink href="/tools" size="lg" className="mt-12">Explore All Tools</ButtonLink>
       </div>
-      <ButtonLink href="/tools" size="lg" className="mt-12">Explore All Tools</ButtonLink>
     </div>
   );
 }

@@ -2,21 +2,26 @@
 
 @theme {
   /* Brand */
-  --color-primary: #7b39fc;
-  --color-primary-hover: #8b50fd;
-  --color-secondary: #2b2344;
-  --color-secondary-hover: #382e59;
-  /* A light tint of the primary, for purple text that must stay readable on dark. */
-  --color-accent: #bda1ff;
+  /* Emerald, dark enough for white text on it. */
+  --color-primary: #1d7a4c;
+  --color-primary-hover: #218356;
+  --color-secondary: #1b4332;
+  --color-secondary-hover: #24523f;
+  /* A light leaf green, for icons and text that must stay readable on dark. */
+  --color-accent: #8fdcb0;
+  /* Evening sunlight, for small highlights. */
+  --color-sun: #f0cd8a;
+  /* Shade on the hills, for soft light and glows. */
+  --color-violet: #bda9e6;
 
   /* Surfaces */
-  --color-background: #0d0b13;
-  --color-surface: #171321;
-  --color-elevated: #211b30;
+  --color-background: #0a1410;
+  --color-surface: #11201a;
+  --color-elevated: #1a2e25;
 
   /* Text */
   --color-foreground: #ffffff;
-  --color-muted: #aaa5b7;
+  --color-muted: #a9b8ae;
 
   --color-line: rgb(255 255 255 / 0.1);
   --color-line-strong: rgb(255 255 255 / 0.2);
@@ -38,6 +43,8 @@
   --radius-panel: 1.25rem;
 
   --shadow-panel: 0 24px 60px -24px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 18px 40px -20px rgb(0 0 0 / 0.7), 0 0 36px -14px rgb(143 220 176 / 0.45);
+  --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 8px 24px -14px rgb(29 122 76 / 0.9);
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -107,15 +114,15 @@
  * ------------------------------------------------------------------------- */
 /* Shows which parts of an image are see-through. */
 .checkerboard {
-  background: repeating-conic-gradient(#2a2436 0% 25%, #1d1828 0% 50%) 0 0 / 1rem 1rem;
+  background: repeating-conic-gradient(#25362e 0% 25%, #18251f 0% 50%) 0 0 / 1rem 1rem;
 }
 
 /* The video has bright streaks and no overlay, so the text carries its own contrast. */
 .on-video {
   text-shadow:
-    0 0 2px rgb(13 11 19 / 0.9),
-    0 0 10px rgb(13 11 19 / 0.8),
-    0 0 28px rgb(13 11 19 / 0.7);
+    0 0 2px rgb(10 20 16 / 0.9),
+    0 0 10px rgb(10 20 16 / 0.8),
+    0 0 28px rgb(10 20 16 / 0.7);
 }
 
 .intro {
@@ -171,11 +178,11 @@ html[data-intro="leaving"] .intro {
   }
 }
 
-/* Shown behind the hero until the video plays, and in its place if it cannot. */
+/* Behind the hero until its picture arrives. */
 .hero-fallback {
   background:
-    radial-gradient(60rem 40rem at 78% 12%, rgb(123 57 252 / 0.42), transparent 65%),
-    radial-gradient(50rem 36rem at 8% 95%, rgb(75 45 150 / 0.45), transparent 65%),
+    radial-gradient(60rem 40rem at 78% 12%, rgb(35 135 90 / 0.42), transparent 65%),
+    radial-gradient(50rem 36rem at 8% 95%, rgb(120 95 175 / 0.32), transparent 65%),
     var(--color-background);
 }
 
@@ -190,6 +197,291 @@ html[data-intro="leaving"] .intro {
 
 .animate-indeterminate {
   animation: indeterminate 1.4s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------------------
+ * Hero: valley, shade, person, plants and copy, from back to front.
+ * --px and --py follow the mouse, from -0.5 to 0.5.
+ * ------------------------------------------------------------------------- */
+.hero {
+  --px: 0;
+  --py: 0;
+}
+
+.hero-scenery {
+  position: absolute;
+  inset: -1.25rem;
+  z-index: -3;
+  transform: translate3d(calc(var(--px) * 1rem), calc(var(--py) * 0.6rem), 0);
+  transition: transform 500ms ease-out;
+}
+
+.hero-scenery img,
+.hero-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 58% 60%;
+}
+
+.hero-canvas {
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+
+/* Keeps the words readable, and lets the valley sink into the page below. */
+.hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    linear-gradient(to top, var(--color-background) 0%, rgb(10 20 16 / 0.55) 14%, transparent 36%),
+    linear-gradient(to bottom, rgb(10 20 16 / 0.74) 0%, rgb(10 20 16 / 0.6) 48%, transparent 70%);
+}
+
+.hero-person {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  width: min(86vw, 25rem);
+}
+
+.hero-person img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: translate3d(calc(var(--px) * -1.4rem), 0, 0);
+  transition: transform 500ms ease-out;
+  mask-image: linear-gradient(to top, transparent 0%, #000 16%);
+}
+
+.hero-plants {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  transform: translate3d(calc(var(--px) * -3rem), 0, 0);
+  transition: transform 500ms ease-out;
+}
+
+.hero-frond {
+  position: absolute;
+  bottom: -1.5rem;
+  transform-origin: 25% 100%;
+}
+
+.hero-copy {
+  position: relative;
+  padding-top: 6.5rem;
+  /* Room for the person below the words. */
+  padding-bottom: calc(min(86vw, 25rem) * 1.185 + 1.5rem);
+}
+
+@media (min-width: 64rem) {
+  .hero-shade {
+    background:
+      linear-gradient(to top, var(--color-background) 0%, rgb(10 20 16 / 0.5) 10%, transparent 30%),
+      linear-gradient(to bottom, rgb(10 20 16 / 0.55), transparent 16%),
+      linear-gradient(to right, rgb(10 20 16 / 0.78) 0%, rgb(10 20 16 / 0.58) 32%, transparent 58%);
+  }
+
+  .hero-person {
+    width: min(46vw, 74vh, 56rem);
+  }
+
+  .hero-copy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding-block: 7rem 5rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-frond {
+    animation-name: sway;
+    animation-duration: 7s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+  }
+
+  html:not([data-intro="play"]) .hero-line {
+    animation-name: page-enter;
+    animation-duration: 900ms;
+    animation-timing-function: var(--ease-out-soft);
+    animation-fill-mode: backwards;
+  }
+}
+
+@keyframes sway {
+  from {
+    rotate: -2deg;
+  }
+  to {
+    rotate: 2.5deg;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Landscape light
+ *
+ * Every inner page opens under the same evening light. Each category shifts
+ * the two lights a little, so they are related but not identical. These are
+ * plain gradients: no images and nothing that repaints while scrolling.
+ * ------------------------------------------------------------------------- */
+.scene {
+  --light: 240 205 138;
+  --glow: 45 150 100;
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 44rem;
+  pointer-events: none;
+  background:
+    radial-gradient(46rem 22rem at 84% -4rem, rgb(var(--light) / 0.17), transparent 70%),
+    radial-gradient(58rem 34rem at 8% -6rem, rgb(var(--glow) / 0.3), transparent 70%);
+  mask-image: linear-gradient(#000 55%, transparent);
+}
+
+.scene[data-scene="pdf"] { --light: 240 205 138; --glow: 45 150 100; } /* meadow */
+.scene[data-scene="image"] { --light: 244 188 128; --glow: 104 150 62; } /* orchard */
+.scene[data-scene="ai-photo"] { --light: 189 169 230; --glow: 38 138 112; } /* dusk */
+.scene[data-scene="ai-video"] { --light: 128 208 214; --glow: 34 124 116; } /* waterfall */
+.scene[data-scene="ai-assistant"] { --light: 214 224 150; --glow: 58 146 82; } /* morning */
+.scene[data-scene="ai-education"] { --light: 240 205 138; --glow: 116 98 172; } /* heather */
+
+/* Alternate sections on the homepage: a lit valley instead of a flat band. */
+.valley {
+  background:
+    radial-gradient(50rem 24rem at 100% 0%, rgb(189 169 230 / 0.09), transparent 70%),
+    radial-gradient(56rem 28rem at 0% 100%, rgb(45 150 100 / 0.16), transparent 70%),
+    var(--color-surface);
+}
+
+/* Raised surfaces catch a little light along the top. In a layer, so a hover shadow can replace it. */
+@layer components {
+  .lit {
+    background-image: linear-gradient(rgb(255 255 255 / 0.035), transparent 7rem);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Motion
+ *
+ * Everything here is CSS, and everything is visible without it. Reveals tie to
+ * the scroll position where the browser supports that, and are skipped where
+ * it does not.
+ * ------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry min(100%, 14rem);
+    }
+  }
+
+  .page-enter {
+    animation: page-enter 480ms var(--ease-out-soft) backwards;
+  }
+
+  .page-enter-late {
+    animation: page-enter 560ms 70ms var(--ease-out-soft) backwards;
+  }
+
+  .result-enter {
+    animation: page-enter 520ms var(--ease-out-soft) backwards;
+  }
+
+  .tick path,
+  .tick circle {
+    stroke-dasharray: 1;
+    animation: draw 620ms var(--ease-out-soft) backwards;
+  }
+
+  .tick path {
+    animation-delay: 260ms;
+    animation-duration: 380ms;
+  }
+
+  /* Menus, search and questions open softly. Closing stays instant. */
+  dialog[open] {
+    animation: dialog-enter 260ms var(--ease-out-soft);
+  }
+
+  dialog[open]::backdrop {
+    animation: appear 220ms ease-out;
+  }
+
+  .drop-live::after {
+    animation: march 900ms linear infinite;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(1.75rem);
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+@keyframes dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem) scale(0.985);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* A border of moving dashes while a file is held over the drop area. */
+.drop-live::after {
+  --dash: linear-gradient(90deg, var(--color-accent) 60%, transparent 0);
+  --dash-y: linear-gradient(var(--color-accent) 60%, transparent 0);
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    var(--dash) 0 0 / 1.25rem 2px repeat-x,
+    var(--dash-y) 100% 0 / 2px 1.25rem repeat-y,
+    var(--dash) 0 100% / 1.25rem 2px repeat-x,
+    var(--dash-y) 0 0 / 2px 1.25rem repeat-y;
+}
+
+@keyframes march {
+  to {
+    background-position:
+      1.25rem 0,
+      100% 1.25rem,
+      -1.25rem 100%,
+      0 -1.25rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

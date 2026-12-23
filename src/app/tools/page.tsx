@@ -11,13 +11,15 @@ export const metadata = pageMetadata({
 
 export default function ToolsPage() {
   return (
-    <div className="container-page pt-28 pb-24 md:pt-32">
-      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "All tools", href: "/tools" }]} />
-      <h1 className="display-heading mt-6 text-[clamp(2.75rem,7vw,5rem)]">All tools</h1>
-      <p className="mt-4 mb-10 max-w-xl text-lg leading-relaxed text-muted">
-        Search by name or by what you want to get done.
-      </p>
-      <ToolExplorer />
+    <div className="scene">
+      <div className="container-page pt-28 pb-24 md:pt-32">
+        <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "All tools", href: "/tools" }]} />
+        <h1 className="page-enter display-heading mt-6 text-[clamp(2.75rem,7vw,5rem)]">All tools</h1>
+        <p className="page-enter-late mt-4 mb-10 max-w-xl text-lg leading-relaxed text-muted">
+          Search by name or by what you want to get done.
+        </p>
+        <ToolExplorer />
+      </div>
     </div>
   );
 }

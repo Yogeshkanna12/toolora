@@ -6,7 +6,7 @@ type Variant = "primary" | "secondary" | "ghost";
 type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-white hover:bg-primary-hover",
+  primary: "bg-primary text-white shadow-button hover:bg-primary-hover hover:shadow-lift",
   secondary: "bg-secondary text-white hover:bg-secondary-hover",
   ghost: "border border-line text-white hover:border-line-strong hover:bg-white/5",
 };
@@ -20,7 +20,8 @@ const sizes: Record<Size, string> = {
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
   return cn(
     "inline-flex items-center justify-center gap-2 rounded-control font-button font-medium",
-    "transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-45",
+    "transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-out-soft active:scale-[0.97]",
+    "disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100",
     variants[variant],
     sizes[size],
     className,

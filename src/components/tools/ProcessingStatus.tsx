@@ -20,7 +20,7 @@ export function ProcessingStatus({ state, onCancel }: Props) {
         {working ? state.label : state.status === "done" ? "Finished" : ""}
       </p>
       {working && (
-        <div className="rounded-card border border-line bg-surface p-5">
+        <div className="result-enter lit rounded-card border border-line bg-surface p-5">
           <div className="flex items-center justify-between gap-4">
             <p className="font-ui font-semibold">{state.label}</p>
             {percent !== undefined && <p className="text-sm text-muted tabular-nums">{percent}%</p>}
@@ -34,9 +34,9 @@ export function ProcessingStatus({ state, onCancel }: Props) {
             className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10"
           >
             {percent === undefined ? (
-              <div className="animate-indeterminate h-full w-2/5 rounded-full bg-primary" />
+              <div className="animate-indeterminate h-full w-2/5 rounded-full bg-linear-to-r from-primary to-accent" />
             ) : (
-              <div className="h-full rounded-full bg-primary transition-[width] duration-200" style={{ width: `${percent}%` }} />
+              <div className="h-full rounded-full bg-linear-to-r from-primary to-accent transition-[width] duration-500 ease-out-soft" style={{ width: `${percent}%` }} />
             )}
           </div>
           {onCancel && <Button variant="ghost" size="sm" onClick={onCancel} className="mt-4">Cancel</Button>}

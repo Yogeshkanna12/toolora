@@ -135,6 +135,30 @@ test("reduced motion gets a still title and no 3D", async ({ browser }) => {
   await context.close();
 });
 
+test("the hero shows its pictures, and the person never covers the words", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [844, 390], [1024, 768], [1280, 720], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/", { referer: new URL("/tools", test.info().project.use.baseURL).href });
+    const images = page.locator(".hero-scenery img, .hero-person img");
+    await expect(images).toHaveCount(2);
+    await expect.poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
+    const person = (await page.locator(".hero-person").boundingBox())!;
+    for (const part of await page.locator(".hero-copy :is(h1 span, p, a)").all()) {
+      // The words themselves, not the full width of their line.
+      const text = await part.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const box = range.getBoundingClientRect();
+        return { right: box.right, bottom: box.bottom };
+      });
+      expect(text.right <= person.x || text.bottom <= person.y, `${width}x${height}: ${await part.textContent()}`).toBe(true);
+    }
+  }
+  await context.close();
+});
+
 test("the site is usable without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

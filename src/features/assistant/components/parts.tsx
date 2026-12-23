@@ -8,7 +8,7 @@ import { LANGUAGES, languageList, type Language } from "@/lib/ai/text/languages"
 import { cn } from "@/lib/cn";
 import { downloadBlob } from "@/lib/download";
 
-export const panel = "rounded-card border border-line bg-surface p-5 md:p-6";
+export const panel = "lit rounded-card border border-line bg-surface p-5 md:p-6";
 export const field = "w-full rounded-control border border-line bg-background px-4 py-3 leading-relaxed text-white placeholder:text-muted hover:border-line-strong focus-visible:border-primary disabled:opacity-60";
 
 export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
