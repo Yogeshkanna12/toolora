@@ -22,7 +22,7 @@ test("asks before the first text leaves the device, and only once", async ({ pag
   await translate(page).click();
   const dialog = page.getByRole("dialog", { name: "Before you start" });
   await expect(dialog).toContainText("Cloudflare");
-  await expect(dialog).toContainText("Ask a parent or guardian first");
+  await expect(dialog).toContainText("does not train AI with it");
   await dialog.getByRole("button", { name: "Not now" }).click();
   await expect(dialog).toBeHidden();
   expect(sent).toEqual([]);

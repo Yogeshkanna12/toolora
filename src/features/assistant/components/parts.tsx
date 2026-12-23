@@ -96,7 +96,7 @@ export function useConsent() {
         This tool sends your text, through our server, to Cloudflare, the company that runs the AI. We do not store it. Cloudflare says it does not keep it after answering, except where security or the law requires it, and does not train AI with it.
       </p>
       <p className="mt-3 leading-relaxed text-muted">Leave out names, addresses, passwords and anything private. Files stay on your device: only their text is sent.</p>
-      <p className="mt-3 leading-relaxed text-muted"><strong className="font-medium text-white">Under 18? Ask a parent or guardian first.</strong> The AI can be wrong, so check important things.</p>
+      <p className="mt-3 leading-relaxed text-muted">The AI can be wrong, so check important things.</p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Button onClick={agree}>Agree and continue</Button>
         <Button variant="ghost" onClick={() => setWaiting(null)}>Not now</Button>
@@ -110,7 +110,7 @@ export function useConsent() {
 export const ServiceNotice = () => (
   <div className="flex items-start gap-3 border-t border-line pt-5 text-sm leading-relaxed text-muted">
     <Cloud aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
-    <p className="min-w-0">Nothing to download. Your text is sent to <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-white">Cloudflare</a>, which runs the AI. It is not stored by us or used to train AI. Leave out anything private. Under 18? Ask a parent or guardian first.</p>
+    <p className="min-w-0">Nothing to download. Your text is sent to <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-white">Cloudflare</a>, which runs the AI. It is not stored by us or used to train AI. Leave out anything private.</p>
   </div>
 );
 
