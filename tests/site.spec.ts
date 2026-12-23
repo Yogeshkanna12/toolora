@@ -179,7 +179,7 @@ test("the person's head follows the pointer, and holds still when it stops", asy
     new MutationObserver(() => seen.push(Number(canvas.dataset.frame))).observe(canvas, { attributeFilter: ["data-frame"] });
   });
   await page.mouse.move(width * 0.5, 300);
-  await page.mouse.move(width * 0.05, 300, { steps: 60 });
+  await page.mouse.move(2, 300, { steps: 60 });
   await expect(head(page)).toHaveAttribute("data-frame", "0");
   const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
   expect(seen).toEqual([...seen].sort((a, b) => b - a));
@@ -189,18 +189,18 @@ test("the person's head follows the pointer, and holds still when it stops", asy
   await page.waitForTimeout(400);
   expect(await headFrame(page)).toBe(0);
 
-  await page.mouse.move(width * 0.32, 300);
+  await page.mouse.move(width * 0.25, 300);
   await expect(head(page)).toHaveAttribute("data-frame", "10");
   await page.mouse.move(width * 0.5, 300);
   await expect(head(page)).toHaveAttribute("data-frame", "20");
   expect(await picture()).toBe(forward);
 
   // The same on the other side, and all the way across.
-  await page.mouse.move(width * 0.95, 300, { steps: 60 });
+  await page.mouse.move(width - 2, 300, { steps: 60 });
   await expect(head(page)).toHaveAttribute("data-frame", "39");
   const right = await picture();
   expect(right).not.toBe(forward);
-  await page.mouse.move(width * 0.05, 300, { steps: 60 });
+  await page.mouse.move(2, 300, { steps: 60 });
   await expect(head(page)).toHaveAttribute("data-frame", "0");
   expect(await picture()).not.toBe(right);
   expect(problems).toEqual([]);
@@ -229,20 +229,70 @@ test("a finger turns the head, and the page still scrolls", async ({ browser }) 
   await context.close();
 });
 
+test("the head follows the pointer over the whole hero, and only there", async ({ page }) => {
+  await page.goto("/", skipIntro());
+  await expect(head(page)).toHaveAttribute("data-frame", "20");
+  await page.waitForLoadState("networkidle");
+  const { width, height } = page.viewportSize()!;
+  // The menu lies over the hero.
+  await page.mouse.move(2, 20);
+  await expect(head(page)).toHaveAttribute("data-frame", "0");
+  await page.mouse.move(width - 2, 20);
+  await expect(head(page)).toHaveAttribute("data-frame", "39");
+  // At the far right the picture still reaches the edge of the screen.
+  await page.waitForTimeout(700);
+  const person = (await page.locator(".hero-person canvas").boundingBox())!;
+  expect(person.x + person.width).toBeGreaterThanOrEqual(width);
+
+  // A narrower window measures again.
+  await page.setViewportSize({ width: 1100, height });
+  await page.mouse.move(275, 300);
+  await expect(head(page)).toHaveAttribute("data-frame", "10");
+
+  // The next section does not turn him, and out of sight nothing is drawn.
+  await page.evaluate(() => scrollTo({ top: innerHeight / 2, behavior: "instant" }));
+  await page.mouse.move(2, height - 10);
+  await expect(head(page)).toHaveAttribute("data-frame", "20");
+  await page.evaluate(() => scrollTo({ top: innerHeight * 1.5, behavior: "instant" }));
+  await page.waitForTimeout(300);
+  await page.mouse.move(2, 300, { steps: 5 });
+  await page.waitForTimeout(300);
+  expect(await headFrame(page)).toBe(20);
+});
+
+test("turning on reduced motion brings the portrait back", async ({ page }) => {
+  await page.goto("/", skipIntro());
+  await expect(head(page)).toHaveCount(1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(head(page)).toHaveCount(0);
+  await expect(page.locator(".hero-person img")).toHaveCSS("opacity", "1");
+});
+
 test("the portrait stays when the head frames cannot be used", async ({ browser }) => {
   for (const reducedMotion of ["reduce", "no-preference"] as const) {
     const context = await browser.newContext({ reducedMotion });
     const page = await context.newPage();
     let asked = 0;
-    await page.route("**/hero/head-turn.webp", (route) => (asked++, route.fulfill({ status: 503 })));
+    await page.route("**/hero/head-*.webp", (route) => (asked++, route.fulfill({ status: 503 })));
     await page.goto("/", skipIntro());
     await page.waitForLoadState("networkidle");
     await page.mouse.move(100, 300);
+    await expect.poll(() => asked).toBe(reducedMotion === "reduce" ? 0 : 2);
     await expect(head(page)).toHaveCount(0);
     await expect(page.locator(".hero-person img")).toHaveCSS("opacity", "1");
-    expect(asked).toBe(reducedMotion === "reduce" ? 0 : 1);
     await context.close();
   }
+});
+
+test("one missing side does not stop the other", async ({ page }) => {
+  await page.route("**/hero/head-left.webp", (route) => route.fulfill({ status: 503 }));
+  await page.goto("/", skipIntro());
+  await expect(head(page)).toHaveAttribute("data-frame", "20");
+  const { width } = page.viewportSize()!;
+  await page.mouse.move(width - 2, 300);
+  await expect(head(page)).toHaveAttribute("data-frame", "39");
+  await page.mouse.move(2, 300);
+  await expect(head(page)).toHaveAttribute("data-frame", "20");
 });
 
 test("the site is usable without JavaScript", async ({ browser }) => {
