@@ -52,7 +52,7 @@ async function readPdf(file: File, { signal, report }: TaskContext): Promise<str
       }
     }
     const text = parts.filter(Boolean).join("\n\n");
-    if (!text) throw new ToolError("There is no selectable text in this PDF. It looks like a scan, which would need text recognition (OCR). This tool does not offer that yet.");
+    if (!text) throw new ToolError("There is no selectable text in this PDF. It looks like a scan. Handwritten Notes to Digital Text can read it, and you can then paste the text here.");
     return text;
   } finally {
     closePdf(document);

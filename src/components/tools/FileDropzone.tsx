@@ -15,10 +15,12 @@ interface FileDropzoneProps {
   disabled?: boolean;
   /** How many more files fit. Extra files are reported, not silently dropped. */
   remaining?: number;
+  /** What happens to the file, where it does not stay on the device. */
+  privacy?: string;
   onFiles: (files: File[]) => void;
 }
 
-export function FileDropzone({ kind, multiple = false, compact = false, disabled = false, remaining = Infinity, onFiles }: FileDropzoneProps) {
+export function FileDropzone({ kind, multiple = false, compact = false, disabled = false, remaining = Infinity, privacy = "Files stay on your device.", onFiles }: FileDropzoneProps) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
@@ -107,7 +109,7 @@ export function FileDropzone({ kind, multiple = false, compact = false, disabled
             </p>
             <label htmlFor={inputId} className={buttonClass("primary", "md", "mt-5")}>Browse Files</label>
             <p className="mt-5 text-sm text-muted">
-              {rule.extensions.join(", ")} up to {formatSize(rule.maxBytes)}{multiple && " each"}. Files stay on your device.
+              {rule.extensions.join(", ")} up to {formatSize(rule.maxBytes)}{multiple && " each"}. {privacy}
             </p>
           </div>
         )}

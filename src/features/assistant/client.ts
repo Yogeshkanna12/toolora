@@ -1,5 +1,6 @@
 import { ToolError, throwIfAborted } from "@/lib/errors";
 import type { TaskContext } from "@/lib/use-task";
+import { UPLOAD, type UploadKind } from "@/features/study/protocol";
 import type { AssistantEvent, AssistantRequest } from "./protocol";
 
 const OFFLINE = "The AI service could not be reached. Check your internet connection and try again.";
@@ -23,11 +24,11 @@ const fail = ({ error, retryAfter }: { error: string; retryAfter?: number }) => 
   return new ToolError(error);
 };
 
-async function once(request: AssistantRequest, { signal }: TaskContext, onText?: (text: string) => void): Promise<{ text: string; cut: boolean }> {
+async function once(url: string, message: { type: string; body: BodyInit }, { signal }: TaskContext, onText?: (text: string) => void): Promise<{ text: string; cut: boolean }> {
   let text = "";
   let response: Response;
   try {
-    response = await fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request), signal, cache: "no-store" });
+    response = await fetch(url, { method: "POST", headers: { "Content-Type": message.type }, body: message.body, signal, cache: "no-store" });
   } catch {
     throwIfAborted(signal);
     throw new ToolError(OFFLINE);
@@ -56,13 +57,11 @@ async function once(request: AssistantRequest, { signal }: TaskContext, onText?:
   }
 }
 
-/** Sends one task. Waits and tries again by itself when the service asks for a short pause. */
-export async function ask(request: AssistantRequest, context: TaskContext, onText?: (text: string) => void): Promise<{ text: string; cut: boolean }> {
+/** Waits and tries again by itself when the service asks for a short pause. */
+async function send(url: string, message: { type: string; body: BodyInit }, context: TaskContext, onText?: (text: string) => void): Promise<{ text: string; cut: boolean }> {
   for (let attempt = 1; ; attempt++) {
     try {
-      const answer = await once(request, context, onText);
-      if (!answer.text.trim()) throw new ToolError("The AI service sent an empty answer. Please try again.");
-      return answer;
+      return await once(url, message, context, onText);
     } catch (error) {
       if (!(error instanceof Busy) || error.seconds > PATIENCE || attempt === 3) throw error;
       context.report(`The AI service is busy. Continuing in ${error.seconds} seconds`);
@@ -71,6 +70,16 @@ export async function ask(request: AssistantRequest, context: TaskContext, onTex
     }
   }
 }
+
+/** Sends one task. */
+export async function ask(request: AssistantRequest, context: TaskContext, onText?: (text: string) => void): Promise<{ text: string; cut: boolean }> {
+  const answer = await send("/api/assistant", { type: "application/json", body: JSON.stringify(request) }, context, onText);
+  if (!answer.text.trim()) throw new ToolError("The AI service sent an empty answer. Please try again.");
+  return answer;
+}
+
+/** Sends one page or one minute of sound, and gives back the text in it. That can be nothing. */
+export const askFile = (kind: UploadKind, body: Blob, context: TaskContext) => send("/api/assistant/file", { type: UPLOAD[kind].type, body }, context);
 
 /** For answers that code reads. */
 export async function askJson<T>(request: AssistantRequest, context: TaskContext): Promise<T> {

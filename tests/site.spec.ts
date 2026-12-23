@@ -2,7 +2,7 @@ import { chromium, expect, test, type Page } from "@playwright/test";
 import { tools } from "../src/config/tools";
 import { addFiles } from "./helpers";
 
-const routes = ["/", "/tools", "/tools/pdf", "/tools/image", "/tools/ai-photo", "/tools/ai-video", "/tools/ai-assistant", ...tools.map((tool) => tool.href), "/about", "/contact"];
+const routes = ["/", "/tools", "/tools/pdf", "/tools/image", "/tools/ai-photo", "/tools/ai-video", "/tools/ai-assistant", "/tools/ai-education", ...tools.map((tool) => tool.href), "/about", "/contact"];
 
 test("no page overflows sideways at any supported width", async ({ page }) => {
   for (const width of [320, 375, 768, 1024, 1440]) {

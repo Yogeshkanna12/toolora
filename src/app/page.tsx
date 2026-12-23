@@ -30,9 +30,9 @@ const reasons = [
 ];
 
 const privacyFacts = [
-  "Files are opened, processed and saved in your browser's memory, including by the AI photo and video tools.",
-  "The site's security policy tells your browser to refuse connections to other servers, so a file cannot be sent to one.",
-  "The AI text tools are the exception. They send the text you enter, never the file, to Cloudflare, which runs the AI, and ask you before the first time. We do not store it, and it is not used to train AI.",
+  "The PDF and image tools and the AI photo and video tools open, process and save files in your browser's memory. Those files are not uploaded.",
+  "The site's security policy tells your browser to refuse connections to other servers.",
+  "The AI text, education and productivity tools are different. They send your text, through our server, to Cloudflare, which runs the AI. The handwriting tool also sends pictures of your pages, and the lecture tool the sound of your recording. Each asks you before the first time. We do not store any of it, and it is not used to train AI.",
   "There are no analytics scripts, tracking cookies or accounts.",
   "Closing the page, or pressing Start over, discards the file.",
 ];
@@ -83,7 +83,7 @@ export default function HomePage() {
           <div>
             <h2 id="new-heading" className={heading}>Recently added</h2>
             <p className="mt-5 max-w-sm leading-relaxed text-muted">
-              AI tools for photos, videos and text are here. Photos and videos are processed on your own device. Text is sent to our AI provider, after asking you.
+              AI tools for studying and for work are here: lecture notes, diagrams, viva practice, handwriting, slides and product texts. They start at once, with nothing to install.
             </p>
           </div>
           <ul className="divide-y divide-line border-y border-line">

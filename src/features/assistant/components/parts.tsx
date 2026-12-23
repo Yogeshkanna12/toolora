@@ -63,39 +63,58 @@ export const Caution = ({ children }: { children: ReactNode }) => (
 );
 
 /** Named after who receives the text. With another provider, visitors have to be asked again. */
-const AGREED = "toolora-ai-text-cloudflare";
-const remembers = () => {
+const AGREED = { text: "toolora-ai-text-cloudflare", image: "toolora-ai-image-cloudflare", audio: "toolora-ai-audio-cloudflare" } as const;
+export type Sent = keyof typeof AGREED;
+const remembers = (what: Sent) => {
   try {
-    return localStorage.getItem(AGREED) === "yes";
+    return localStorage.getItem(AGREED[what]) === "yes";
   } catch {
     return false; // Storage is blocked, so it is asked once per visit.
   }
 };
 
-/** Asks once, before the first text leaves the device. */
+const KEPT = "We do not store it. Cloudflare says it does not keep it after answering, except where security or the law requires it, and does not train AI with it.";
+const QUESTIONS: Record<Sent, { title: string; body: string; care: string }> = {
+  text: {
+    title: "Your text will be sent to an AI service",
+    body: `This tool sends your text, through our server, to Cloudflare, the company that runs the AI. ${KEPT}`,
+    care: "Leave out names, addresses, passwords and anything private. If you open a document here, only its text is sent.",
+  },
+  image: {
+    title: "Your pages will be sent to an AI service",
+    body: `To read handwriting, this tool sends a picture of each page, through our server, to Cloudflare, the company that runs the AI. ${KEPT}`,
+    care: "Do not send pages with passwords, bank details, medical notes or other private things, or other people's notes without asking them. The place and time stored in a photo are removed first.",
+  },
+  audio: {
+    title: "Your recording will be sent to an AI service",
+    body: `To write down what is said, this tool sends the sound, and then the text made from it, through our server to Cloudflare, the company that runs the AI. ${KEPT}`,
+    care: "A recording holds other people's voices. Only use one that you are allowed to record and share, for example after asking the lecturer.",
+  },
+};
+
+/** Asks once for each kind of thing, before the first one leaves the device. Agreeing to text is not agreeing to photos. */
 export function useConsent() {
-  const agreed = useRef(false);
-  const [waiting, setWaiting] = useState<{ go: () => void } | null>(null);
-  const guard = (go: () => void) => {
-    if (agreed.current || remembers()) go();
-    else setWaiting({ go });
+  const agreed = useRef(new Set<Sent>());
+  const [waiting, setWaiting] = useState<{ what: Sent; go: () => void } | null>(null);
+  const guard = (go: () => void, what: Sent = "text") => {
+    if (agreed.current.has(what) || remembers(what)) go();
+    else setWaiting({ what, go });
   };
+  const question = QUESTIONS[waiting?.what ?? "text"];
   const agree = () => {
-    agreed.current = true;
+    if (!waiting) return;
+    agreed.current.add(waiting.what);
     try {
-      localStorage.setItem(AGREED, "yes");
+      localStorage.setItem(AGREED[waiting.what], "yes");
     } catch {}
-    const go = waiting?.go;
     setWaiting(null);
-    go?.();
+    waiting.go();
   };
   const dialog = (
     <Dialog open={waiting !== null} onClose={() => setWaiting(null)} label="Before you start" className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-card border border-line bg-surface p-6 text-white backdrop:bg-black/70 md:p-8">
-      <h2 className="font-ui text-2xl font-semibold tracking-tight">Your text will be sent to an AI service</h2>
-      <p className="mt-4 leading-relaxed text-muted">
-        This tool sends your text, through our server, to Cloudflare, the company that runs the AI. We do not store it. Cloudflare says it does not keep it after answering, except where security or the law requires it, and does not train AI with it.
-      </p>
-      <p className="mt-3 leading-relaxed text-muted">Leave out names, addresses, passwords and anything private. Files stay on your device: only their text is sent.</p>
+      <h2 className="font-ui text-2xl font-semibold tracking-tight">{question.title}</h2>
+      <p className="mt-4 leading-relaxed text-muted">{question.body}</p>
+      <p className="mt-3 leading-relaxed text-muted">{question.care}</p>
       <p className="mt-3 leading-relaxed text-muted">The AI can be wrong, so check important things.</p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Button onClick={agree}>Agree and continue</Button>
@@ -107,10 +126,12 @@ export function useConsent() {
   return { guard, dialog };
 }
 
-export const ServiceNotice = () => (
+const NOTICE: Record<Sent, string> = { text: "Your text is sent to", image: "A picture of each page is sent to", audio: "The sound of your recording, and the text made from it, are sent to" };
+
+export const ServiceNotice = ({ what = "text" }: { what?: Sent }) => (
   <div className="flex items-start gap-3 border-t border-line pt-5 text-sm leading-relaxed text-muted">
     <Cloud aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
-    <p className="min-w-0">Nothing to download. Your text is sent to <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-white">Cloudflare</a>, which runs the AI. It is not stored by us or used to train AI. Leave out anything private.</p>
+    <p className="min-w-0">Nothing to download. {NOTICE[what]} <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-white">Cloudflare</a>, which runs the AI. {what === "audio" ? "They are" : "It is"} not stored by us or used to train AI. Leave out anything private.</p>
   </div>
 );
 

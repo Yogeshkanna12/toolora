@@ -21,6 +21,11 @@ export const LIMITS = {
   translateCharacters: 40_000,
   writingCharacters: 7_000,
   proofreadCharacters: 20_000,
+  /** Lectures take the most from the free amount that all visitors share. */
+  audioBytes: 300 * MB,
+  audioSeconds: 40 * 60,
+  /** Handwritten pages read in one go. */
+  maxPages: 20,
   maxMergeFiles: 50,
   /** Canvas area that current mobile browsers can still allocate. */
   canvasPixels: 16_000_000,

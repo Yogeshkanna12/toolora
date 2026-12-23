@@ -1,5 +1,6 @@
 import { LANGUAGES } from "@/lib/ai/text/languages";
 import { estimateTokens, REQUEST_TOKENS, type AssistantRequest } from "@/features/assistant/protocol";
+import { parseStudy, sizeOf } from "./study";
 
 const isText = (value: unknown): value is string => typeof value === "string";
 const isFilled = (value: unknown): value is string => isText(value) && value.trim() !== "";
@@ -40,6 +41,11 @@ export function parseRequest(body: unknown): AssistantRequest | "invalid" | "too
     const { kind, question, passage, level, style, history } = it as Extract<AssistantRequest, { kind: "explain" }>;
     request = { kind, question, passage, level, style, history: history.map((turn) => ({ question: turn.question, answer: turn.answer })) };
     size = [question, passage, ...history.flatMap((turn) => [turn.question, turn.answer])].join(" ");
-  } else return "invalid";
+  } else {
+    const study = parseStudy(it);
+    if (!study) return "invalid";
+    request = study;
+    size = sizeOf(study);
+  }
   return estimateTokens(size) > REQUEST_TOKENS[request.kind] ? "too long" : request;
 }

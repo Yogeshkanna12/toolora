@@ -4,6 +4,7 @@ export type CategoryId =
   | "ai-photo"
   | "ai-video"
   | "ai-assistant"
+  | "ai-education"
   | "text"
   | "math"
   | "media"
@@ -13,6 +14,8 @@ export interface Category {
   id: CategoryId;
   name: string;
   shortName: string;
+  /** For the small label on cards, when the name is too long for it. */
+  label?: string;
   description: string;
   /** Present only once the category has working tools and its own page. */
   href?: string;
@@ -59,6 +62,15 @@ export const categories: Category[] = [
     shortName: "AI assistant",
     description: "Summarise, write, translate, proofread and understand text. Ready at once, nothing to install.",
     href: "/tools/ai-assistant",
+    planned: [],
+  },
+  {
+    id: "ai-education",
+    name: "AI EDUCATION TOOLS & PRODUCTIVITY TOOLS",
+    shortName: "education and productivity",
+    label: "Education & Productivity",
+    description: "Lecture notes, diagrams, viva practice, handwriting, slides and product texts. Nothing to install.",
+    href: "/tools/ai-education",
     planned: [],
   },
   {

@@ -6,6 +6,7 @@ import type { Tool } from "@/config/tools";
 import { CategoryIcon, ToolIcon } from "./ToolIcon";
 
 export function ToolCard({ tool }: { tool: Tool }) {
+  const category = getCategory(tool.category);
   return (
     <Link
       href={tool.href}
@@ -13,7 +14,7 @@ export function ToolCard({ tool }: { tool: Tool }) {
     >
       <span className="flex items-start justify-between gap-4">
         <ToolIcon id={tool.id} className="size-8 text-accent" />
-        <Badge>{getCategory(tool.category).name}</Badge>
+        <Badge>{category.label ?? category.name}</Badge>
       </span>
       <span className="mt-auto flex items-center gap-2 pt-8 font-button text-sm text-muted">
         {tool.from}

@@ -20,23 +20,25 @@ const sections = [
   {
     title: "How it stays free",
     body: [
-      "Your own browser does nearly all the processing, so there are no conversion servers to pay for. The AI text tools use a free service from Cloudflare, which has a daily limit that all visitors share. That keeps running costs low enough to avoid charging you or showing advertisements.",
+      "Your own browser does nearly all the processing, so there are no conversion servers to pay for. The AI text, education and productivity tools use a free service from Cloudflare, which has a daily limit that all visitors share. That keeps running costs low enough to avoid charging you or showing advertisements.",
       "If the project needs support in future, it will come from sponsorships or grants, never from locking features or selling data.",
     ],
   },
   {
     title: "How your files are handled",
     body: [
-      "Files are read into your browser's memory, processed there and saved back to your device. They are not uploaded, stored or logged.",
-      "The AI text tools (summaries, writing, translation, explanations and the thorough proofreading check) work differently. They send the text you enter through our server to Cloudflare, the company that runs the AI, and ask for your agreement before the first time. We do not store or log that text. Cloudflare says it does not keep it after answering, except where security or the law requires it, and does not use it to train AI. Please leave out names, addresses, passwords and anything else that is private.",
+      "The PDF and image tools and the AI photo and video tools read files into your browser's memory, process them there and save the result back to your device. Those files are not uploaded, stored or logged.",
+      "The AI text tools (summaries, writing, translation, explanations and the thorough proofreading check) and the AI education and productivity tools work differently. They send the text you enter, or the text of a document you open, through our server to Cloudflare, the company that runs the AI.",
+      "Two tools send more than text. Handwritten Notes to Digital Text sends a picture of each page, without the place and time stored in the photo. Lecture-to-Notes Converter sends the sound of a recording, and then the text made from it. Only add recordings that you are allowed to share.",
+      "Each of these three, text, pages and recordings, needs your agreement of its own before the first time. We do not store or log what is sent. Cloudflare says it does not keep it after answering, except where security or the law requires it, and does not use it to train AI. Please leave out names, addresses, passwords and anything else that is private.",
       "The answers are written by AI and can be wrong. Nobody may use them to break the law, to deceive, threaten or harass people, or to make sexual content about minors.",
-      "Three things are kept in your browser: a note that you have already seen the introduction, your agreement for the AI text tools, and the photo and video AI models you have used, so that they are not downloaded again. Clearing the data for this site removes them.",
+      "Two things are kept in your browser: your agreements for the AI tools that send something, and the photo and video AI models you have used, so that they are not downloaded again. Clearing the data for this site removes them.",
     ],
   },
   {
     title: "What comes next",
     body: [
-      "PDF and image tools came first, followed by AI tools for photos, videos and text. Calculation, audio and study tools are planned. They will stay marked as coming soon until they actually work.",
+      "PDF and image tools came first, followed by AI tools for photos, videos, text, study and work. Calculation and audio tools are planned. They will stay marked as coming soon until they actually work.",
       "The AI photo and video tools use openly available models that run in your browser. Any tool that needs a server explains what is sent and where, and asks for your permission first.",
     ],
   },

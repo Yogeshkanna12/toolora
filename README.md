@@ -1,6 +1,6 @@
 # Toolora
 
-Free everyday tools. No accounts or ads. Files are processed in the browser; only the AI text tools send text to a server.
+Free everyday tools. No accounts or ads. Files are processed in the browser; only the AI text, education and productivity tools send text, page pictures or sound to a server, after asking.
 The name is set once, in `src/config/site.ts`.
 
 ## Run it
@@ -30,8 +30,8 @@ Copy `.env.example` to `.env.local`. On a host such as Vercel, add the same name
 
 - `NEXT_PUBLIC_SITE_URL`: used for canonical links, the sitemap and share images.
 - `NEXT_PUBLIC_CONTACT_EMAIL`: shown on the contact page, which says no address is published until this is set.
-- `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`: from the Cloudflare dashboard, under Workers AI, "Use REST API". Without them the AI text tools say they are not set up yet. Keep them out of git and never give them a `NEXT_PUBLIC_` name.
-- `CLOUDFLARE_AI_MODEL`: optional, `@cf/openai/gpt-oss-120b` by default.
+- `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`: from the Cloudflare dashboard, under Workers AI, "Use REST API". Without them the AI text, education and productivity tools say they are not set up yet. Keep them out of git and never give them a `NEXT_PUBLIC_` name.
+- `CLOUDFLARE_AI_MODEL`: optional, `@cf/openai/gpt-oss-120b` by default. The handwriting and speech models are set in `providers/cloudflare.ts`.
 
 ## Where things are
 
@@ -45,23 +45,24 @@ src/features/image/  Compress, resize and convert, on one shared workspace
 src/features/photo/  AI photo tools
 src/features/video/  AI video tools
 src/features/assistant/  AI text tools
-src/app/api/assistant/   The one server route: checks a request and streams the answer
+src/features/study/      AI education and productivity tools
+src/app/api/assistant/   The two server routes, for tasks and for files: check a request and stream the answer
 src/server/assistant/    Prompts, limits and the AI provider. Never reaches the browser
 src/lib/ai/          Runs the models in a background worker
 public/models/       The models, with their licences in LICENSES.md
 tests/           Browser and unit tests, sample files
 ```
 
-There is no database, and one server route, for the AI text tools. Pages are static and the document code
-(pdf-lib, PDF.js, docx) and the AI models are only downloaded when someone uses a tool. Three.js is
+There is no database. The only two server routes serve the AI text, education and productivity tools. Pages are static and the document code
+(pdf-lib, PDF.js, docx, PptxGenJS) and the AI models are only downloaded when someone uses a tool. Three.js is
 only downloaded for the homepage introduction.
 
 ## Privacy, and what not to loosen
 
 `next.config.ts` sends a Content Security Policy with
 `connect-src 'self' blob: data:`. It is what stops a document from being sent
-elsewhere, even by a compromised dependency. The AI text tools do not change it: the browser talks to
-`/api/assistant` on this site, and the server talks to Cloudflare. Adding analytics or an API there
+elsewhere, even by a compromised dependency. The tools that use a server do not change it: the browser talks to
+`/api/assistant` and `/api/assistant/file` on this site, and the server talks to Cloudflare. Adding analytics or an API there
 changes the promise made on the site, so update the wording too.
 
 ## The AI tools
@@ -93,16 +94,35 @@ after the first use, and checked against the hashes in `public/models/manifest.j
 
 Nothing is downloaded. The browser sends one task to `/api/assistant`, which adds the prompt, calls Cloudflare Workers AI and streams the answer back.
 
-- **The key and the prompts stay on the server.** The route only knows six tasks, so it cannot be used as a free general-purpose AI.
+- **The key and the prompts stay on the server.** The routes only know fixed tasks, so they cannot be used as a free general-purpose AI.
 - **Nothing is stored or logged.** Only the kind of failure is written to the log. Visitors agree once before their first text is sent (`useConsent` in `parts.tsx`).
 - **Free of charge, not unlimited.** The free plan includes [10,000 "neurons" a day](https://developers.cloudflare.com/workers-ai/platform/pricing/) for the whole site, by our estimate about 100 ordinary requests with this model. It starts again at midnight UTC. When it is used up, the tools say so. On the Workers Paid plan, the same requests go on and cost money.
-- **Limits:** 10 requests a minute and a quarter of the free amount a day per address (`limit.ts`). Each server instance counts for itself, and people in one school or office often share an address. Request sizes are in `protocol.ts`.
+- **Limits:** 10 texts, 20 pages and 30 minutes of sound a minute, and a quarter of the free amount a day per address (`limit.ts`). Each server instance counts for itself, and people in one school or office often share an address. Request sizes are in `protocol.ts`.
 - **Privacy:** Cloudflare [says](https://developers.cloudflare.com/workers-ai/platform/data-usage/) it does not keep texts after answering, with security and legal exceptions, and does not train AI with them. Do not switch on AI Gateway logging.
 - **Young visitors:** the prompts for writing and explaining ask for answers suitable for under-18s (`YOUNG` in `prompts.ts`). That is an instruction to the AI, not a guarantee. The site does not ask for parental consent. Privacy laws for children require it in some countries, so get legal advice before launch.
 - **Lists as JSON:** Cloudflare does not guarantee JSON for this model, so the server checks it (`findJson`).
 - **Another provider:** write a file like `src/server/assistant/providers/cloudflare.ts` and choose it in `provider.ts`. Then change the consent text and its storage name in `parts.tsx`, because visitors agreed to Cloudflare only.
 - `providers/groq.ts` is the former provider. It is not in use, and can be deleted once Cloudflare has been confirmed.
 - Quick proofreading (Harper), quotes, warnings, language detection and reading documents still happen in the browser.
+
+### Education and productivity tools
+
+Nothing is downloaded here either. They use the same key, limits and provider as the text tools.
+
+| Tool | Runs at Cloudflare | Runs in the browser |
+| --- | --- | --- |
+| Lecture-to-Notes | Whisper large v3 turbo for recordings, gpt-oss-120b for notes | Reading documents, splitting sound, checking facts, Word file |
+| Diagram Generator | gpt-oss-120b chooses boxes and links | Layout (dagre), drawing, zoom, editing, SVG and PNG |
+| Viva Practice | gpt-oss-120b for questions, feedback and summary | The rest. Nothing is kept after leaving the page |
+| Handwritten Notes | Gemma 4 26B, a model that reads pictures | Opening PDFs, checking picture quality, marking doubts, Word file |
+| Presentation Generator | gpt-oss-120b for titles, points and notes | Layout, preview, editing, PowerPoint file (PptxGenJS) |
+| Product Description | gpt-oss-120b | Finding claims that the seller did not make |
+
+- **Files go in pieces,** because hosts such as Vercel refuse requests over 4.5 MB: sound as one-minute WAV pieces, pages as JPEGs up to 3 MB without place or camera details. The file route accepts only these two, checks their contents, and keeps nothing.
+- **Separate agreement:** text, pages and recordings are each asked about once.
+- **What a day allows,** by our estimate for the whole site: a 40-minute recording uses about a fifth of the free amount, so about four such lectures and nothing else.
+- **Another model:** Cloudflare lists some models as needing a paid plan. The three used here were not on that list when this was written. Check before changing one.
+- **Slides** are laid out once (`deck-layout.ts`) for both the preview and the file, so what is seen is what is saved. Text that does not fit gets smaller, then continues on another slide.
 
 **Check the real AI.** The tests use a stand-in (`tests/fake-provider.mjs`), so they say nothing about the quality of answers. After changing a prompt or model, try each tool with a real key.
 
@@ -123,7 +143,7 @@ Remove the matching `planned` entry in `src/config/categories.ts`.
 ## Known limits
 
 - **Word to PDF** uses its own layout, not Word's. Page breaks can differ. Charts, SmartArt and shapes are left out, and the tool says so.
-- **PDF to Word** infers paragraphs, tables and columns from text positions. Scans are refused because there is no OCR.
+- **PDF to Word** infers paragraphs, tables and columns from text positions. It does not read scans. Handwritten Notes to Digital Text can, one page at a time.
 - **Compress PDF** re-encodes ordinary RGB and grey images only. CMYK, JPEG 2000 and masks are left alone.
 - **Image tools** do not open HEIC or animated images. Safari cannot write WebP, so the tools say so there.
 - **PNG compression** uses our own palette reducer and PNG writer (`quantize.ts`, `indexed-png.ts`), because canvas only writes full-colour PNGs.
@@ -140,7 +160,12 @@ Remove the matching `planned` entry in `src/config/categories.ts`.
 - **Proofreading** is for English. It can miss mistakes, and keeps a sentence as it was when a correction would change its meaning.
 - **Long texts** are summarised from their most informative sentences, so a side remark can be left out.
 - **Translator** has twelve languages. Between two that are not English it goes through English, which loses some nuance.
-- **WebGPU** for the text tools could not be tested on the build machine. If it fails, the processor takes over.
+- **Handwritten Notes** can misread a word without noticing. Drawings and difficult formulas are not converted. HEIC photos are not supported.
+- **Lecture-to-Notes** takes recordings up to 40 minutes that the browser can open. It does not tell speakers apart.
+- **Diagrams** have up to 30 boxes. They are laid out automatically, and boxes cannot be dragged.
+- **Presentations** have no pictures or charts, and are not mirrored for languages written from right to left. Fonts can differ slightly between computers.
+- **Product descriptions:** the check for invented claims looks for typical words and numbers. It cannot find every one.
+- **WebGPU** for the former text models could not be tested on the build machine. If it fails, the processor takes over.
 - Password-protected PDFs and old `.doc` files are not supported.
 - Very large files are limited by the memory of the visitor's device.
 
