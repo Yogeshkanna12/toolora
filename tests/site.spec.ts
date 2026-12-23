@@ -260,6 +260,34 @@ test("the head follows the pointer over the whole hero, and only there", async (
   expect(await headFrame(page)).toBe(20);
 });
 
+test("on the way back his eyes go first, and small moves leave them alone", async ({ page }) => {
+  const eyesLoaded = page.waitForResponse("**/hero/head-eyes.webp");
+  await page.goto("/", skipIntro());
+  await eyesLoaded;
+  const { width } = page.viewportSize()!;
+  await page.mouse.move(2, 300);
+  await expect(head(page)).toHaveAttribute("data-frame", "0");
+  await page.waitForTimeout(500);
+  type Seen = { frame: number; eyes?: string };
+  await head(page).evaluate((canvas) => {
+    const seen: Seen[] = ((window as unknown as { seen: Seen[] }).seen = []);
+    new MutationObserver(() => seen.push({ frame: Number(canvas.dataset.frame), eyes: canvas.dataset.eyes })).observe(canvas, { attributeFilter: ["data-frame", "data-eyes"] });
+  });
+  const seen = () => page.evaluate(() => (window as unknown as { seen: Seen[] }).seen.splice(0));
+
+  await page.mouse.move(width * 0.05, 300);
+  await expect(head(page)).toHaveAttribute("data-frame", "2");
+  await page.waitForTimeout(300);
+  expect((await seen()).filter(({ eyes }) => eyes === "ahead")).toEqual([]);
+
+  await page.mouse.move(width * 0.5, 300);
+  await expect(head(page)).toHaveAttribute("data-frame", "20");
+  await expect(head(page)).toHaveAttribute("data-eyes", "with-head");
+  // They are there before the head has made a quarter of its way.
+  const first = (await seen()).find(({ eyes }) => eyes === "ahead");
+  expect(first?.frame).toBeLessThan(7);
+});
+
 test("turning on reduced motion brings the portrait back", async ({ page }) => {
   await page.goto("/", skipIntro());
   await expect(head(page)).toHaveCount(1);
