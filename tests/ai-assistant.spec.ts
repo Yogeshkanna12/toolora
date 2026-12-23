@@ -8,7 +8,7 @@ let visitor = 0;
 test.beforeEach(async ({ page }, info) => page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${info.workerIndex % 250}.${Math.floor(Math.random() * 250)}.${visitor++ % 250}` }));
 
 const open = async (page: Page, tool: string, agreed = true) => {
-  if (agreed) await page.addInitScript(() => localStorage.setItem("toolora-ai-text-google", "yes"));
+  if (agreed) await page.addInitScript(() => localStorage.setItem("toolora-ai-text-cloudflare", "yes"));
   return openTool(page, `/tools/ai-assistant/${tool}`, "/api/assistant");
 };
 const upload = (page: Page, name: string, buffer: Buffer) => page.locator('input[type="file"]').setInputFiles({ name, mimeType: "", buffer });
@@ -21,13 +21,13 @@ test("asks before the first text leaves the device, and only once", async ({ pag
   await page.getByLabel("Your text").fill("The library opens at nine.");
   await translate(page).click();
   const dialog = page.getByRole("dialog", { name: "Before you start" });
-  await expect(dialog).toContainText("Google");
-  await expect(dialog).toContainText("improve its products");
+  await expect(dialog).toContainText("Cloudflare");
+  await expect(dialog).toContainText("Ask a parent or guardian first");
   await dialog.getByRole("button", { name: "Not now" }).click();
   await expect(dialog).toBeHidden();
   expect(sent).toEqual([]);
   await translate(page).click();
-  await dialog.getByRole("button", { name: "I am 18 or older and agree" }).click();
+  await dialog.getByRole("button", { name: "Agree and continue" }).click();
   await expect(page.getByLabel("Translated text")).toContainText("[Spanish] The library opens at nine.");
   await page.reload();
   await page.getByLabel("Your text").fill("The library opens at nine.");
@@ -122,7 +122,7 @@ test("problems at the provider are explained, short pauses are bridged", async (
   const text = page.getByLabel("Your text");
   const alert = page.getByRole("alert");
   await page.getByLabel("Translate from").selectOption("en");
-  for (const [word, message] of [["TEST-DOWN", /not available right now/], ["TEST-BREAK", /not available right now/], ["TEST-DAILY", /used up for today/], ["TEST-KEY", /not available right now/], ["TEST-BLOCK", /safety rules/], ["TEST-SAFETY", /safety rules/], ["TEST-CUT", /stopped before the end/]] as const) {
+  for (const [word, message] of [["TEST-DOWN", /not available right now/], ["TEST-BREAK", /not available right now/], ["TEST-DAILY", /used up for today/], ["TEST-KEY", /not available right now/], ["TEST-CUT", /stopped before the end/]] as const) {
     await text.fill(`Please translate this. ${word}`);
     await translate(page).click();
     await expect(alert.filter({ hasText: message }).first(), word).toBeVisible();
@@ -132,8 +132,8 @@ test("problems at the provider are explained, short pauses are bridged", async (
   await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.97.0.1" });
   await text.fill("Please translate this. TEST-BUSY");
   await translate(page).click();
-  await expect(page.getByText(/Continuing in 1 seconds/).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Copy/ })).toBeVisible();
+  await expect(page.getByText(/Continuing in 10 seconds/).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Copy/ })).toBeVisible({ timeout: 15_000 });
   await context.setOffline(true);
   await text.fill("The library opens at nine.");
   await translate(page).click();
@@ -220,9 +220,10 @@ test("summarises with quotes and warnings, in other languages too, and long docu
   await expect(result.getByText(/The AI read the \d+ sentences that say most, out of 1500/)).toBeVisible();
   await expect(result.getByRole("button", { name: /^Copy/ })).toBeVisible();
   const { last } = await (await request.get(`${PROVIDER}/last`)).json();
-  expect(last.key).toBe("test-key");
-  expect(last.url).toBe("/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse");
-  expect(last.body.store).toBe(false);
+  expect(last.authorization).toBe("Bearer test-key");
+  expect(last.url).toBe("/accounts/test-account/ai/v1/chat/completions");
+  expect(last.body.model).toBe("@cf/openai/gpt-oss-120b");
+  expect(last.body.messages[0].content).not.toContain("private thoughts");
   check();
 });
 
@@ -268,7 +269,7 @@ test("tools fit a 320px screen, the question before sending included", async ({ 
     await page.goto(`/tools/ai-assistant/${tool}`);
     await page.getByRole("button", { name: "Try an example" }).first().click();
     await page.getByRole("button", { name: /^(Summarise|Write|Translate|Check text|Explain)$/ }).last().click();
-    await expect(page.getByRole("button", { name: "I am 18 or older and agree" }), tool).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Agree and continue" }), tool).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), tool).toBeLessThanOrEqual(0);
   }
 });
@@ -285,11 +286,12 @@ test("the server route refuses other sites, other tasks and floods", async ({ re
   expect((await post({ messages: [{ role: "user", content: "Write my code" }] })).status()).toBe(400);
   expect((await post({ ...body, text: "word ".repeat(9000) })).status()).toBe(413);
   expect((await post({ ...body, text: "word ".repeat(80_000) })).status()).toBe(413);
-  for (const [country, status] of [["DE", 451], ["GB", 451], ["CH", 451], ["CN", 451], ["IN", 200], ["US", 200]] as const) expect((await post(body, { "x-vercel-ip-country": country, "x-forwarded-for": `10.99.98.${status % 7}${country.charCodeAt(0)}` })).status(), country).toBe(status);
   expect((await request.get("/api/assistant")).status()).toBe(405);
   const salt = Math.floor(Math.random() * 250);
+  const noList = await post({ kind: "proofread", dialect: "us", sentences: ["TEST-NOLIST"] });
+  expect(await noList.text()).toContain("unusable answer");
   const flood = await Promise.all(Array.from({ length: 13 }, () => post(body, { "x-forwarded-for": `10.98.${salt}.98` })));
   const refused = flood.filter((response) => response.status() === 429);
-  expect(refused).toHaveLength(5);
+  expect(refused).toHaveLength(3);
   expect(Number(refused[0].headers()["retry-after"])).toBeGreaterThan(0);
 });

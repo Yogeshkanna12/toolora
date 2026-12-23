@@ -265,7 +265,7 @@ export const toolContent: Record<ToolId, ToolContent> = {
     steps: [
       { title: "Add your text", body: "Paste it, or open a TXT, DOCX, PDF or Markdown file." },
       { title: "Choose a length", body: "A sentence or two, one paragraph, or notes with headings." },
-      { title: "Summarise", body: "Quotes appear at once, and the AI writes the summary next to them. Your text is sent to Google's Gemini API for this." },
+      { title: "Summarise", body: "Quotes appear at once, and the AI writes the summary next to them. Your text is sent to Cloudflare for this, which runs the AI." },
       { title: "Check and save", body: "Figures and names that are not in your text are pointed out. Copy the result or save it." },
     ],
   },
@@ -291,7 +291,7 @@ export const toolContent: Record<ToolId, ToolContent> = {
     steps: [
       { title: "Add your text", body: "Type or paste it, or open a TXT, DOCX, PDF or Markdown file." },
       { title: "Choose the languages", body: "The language of your text is recognised for you. You can also set it yourself." },
-      { title: "Translate", body: "The translation appears as it is written. Your text is sent to Google's Gemini API for this." },
+      { title: "Translate", body: "The translation appears as it is written. Your text is sent to Cloudflare for this, which runs the AI." },
       { title: "Copy or save", body: "Paragraphs and lists keep their shape. Swap the languages to translate a reply." },
     ],
   },
@@ -303,7 +303,7 @@ export const toolContent: Record<ToolId, ToolContent> = {
       "See your text and the corrected version side by side, with a reason for each change. Your style stays yours.",
     steps: [
       { title: "Add your text", body: "English, up to 20,000 characters. Paste it or open a document." },
-      { title: "Choose a check", body: "Quick uses rules on your own device. Thorough also sends the text to Google's Gemini API, which reads every sentence." },
+      { title: "Choose a check", body: "Quick uses rules on your own device. Thorough also sends the text to Cloudflare, where the AI reads every sentence." },
       { title: "Review the changes", body: "Keep your original sentence wherever you prefer it." },
       { title: "Copy or save", body: "Take the corrected text with you." },
     ],
@@ -316,7 +316,7 @@ export const toolContent: Record<ToolId, ToolContent> = {
       "Ask about a topic or paste a difficult text. The AI explains it at your level, and tells you when it does not know.",
     steps: [
       { title: "Ask or paste", body: "Type a question, or paste the text you want to understand." },
-      { title: "Set the level", body: "Very simple, for a beginner or for a student. As steps, with an example, or word by word." },
+      { title: "Set the level", body: "For a child, a beginner or a student. As steps, with an example, or word by word." },
       { title: "Read the answer", body: "It appears as it is written. Questions about recent events come with a warning, because the AI cannot look things up." },
       { title: "Ask more", body: "Follow-up questions build on the answers above. We keep nothing after you leave." },
     ],

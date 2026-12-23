@@ -127,7 +127,7 @@ export function ExplainTool() {
       settings={
         <>
           <OptionGroup<"topic" | "text"> legend="Explain" value={about} onChange={(value) => { setAbout(value); setQuestion(""); restart(); }} disabled={working} options={[{ value: "topic", label: "A topic" }, { value: "text", label: "A text I have" }]} />
-          <OptionGroup<Level> legend="Level" value={level} onChange={setLevel} disabled={working} options={[{ value: "easy", label: "Very simple" }, { value: "beginner", label: "Beginner" }, { value: "student", label: "Student" }]} />
+          <OptionGroup<Level> legend="Level" value={level} onChange={setLevel} disabled={working} options={[{ value: "child", label: "Child" }, { value: "beginner", label: "Beginner" }, { value: "student", label: "Student" }]} />
           <OptionGroup<Style>
             legend="Style" layout="rows" value={style} onChange={setStyle} disabled={working || turns.length > 0}
             options={[{ value: "simple", label: "Simple explanation" }, { value: "steps", label: "Step by step" }, { value: "example", label: "With a practical example" }, { value: "terms", label: "Explain difficult words" }]}

@@ -27,9 +27,9 @@ const history = (turns: Turn[]) => turns.slice(-2).map(({ question, answer }) =>
 /** Things the model cannot know, however sure it sounds. */
 export function outOfReach(question: string): string | null {
   const years = question.match(/\b20[2-9]\d\b/g)?.map(Number) ?? [];
-  if (years.some((year) => year >= 2025)) return "The AI knows little about 2025 and later years, and it cannot look things up.";
+  if (years.some((year) => year >= 2024)) return "The AI knows little about 2024 and later years, and it cannot look things up.";
   if (/\b(today|tonight|yesterday|tomorrow|right now|this (week|month|year)|latest|newest|current(ly)?|nowadays|breaking news|weather (in|forecast)|(share|stock|house|bitcoin) prices?|exchange rate)\b/i.test(question)) {
-    return "This seems to be about something current. The AI knows little about anything after January 2025 and cannot look things up.";
+    return "This seems to be about something current. The AI only knows what it learned before mid-2024 and cannot look things up.";
   }
   return null;
 }

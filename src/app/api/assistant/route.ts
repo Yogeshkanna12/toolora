@@ -1,13 +1,12 @@
 import type { AssistantEvent } from "@/features/assistant/protocol";
 import { waitFor } from "@/server/assistant/limit";
-import { promptFor } from "@/server/assistant/prompts";
+import { costOf, promptFor } from "@/server/assistant/prompts";
 import { provider } from "@/server/assistant/provider";
-import { isOpenIn } from "@/server/assistant/region";
 import { parseRequest } from "@/server/assistant/validate";
 
 export const maxDuration = 60;
 
-const MAX_BYTES = 250_000;
+const MAX_BYTES = 100_000;
 const HEADERS = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 
 const refuse = (status: number, error: string, retryAfter?: number) =>
@@ -50,15 +49,14 @@ export async function POST(request: Request) {
   if (parsed === "invalid") return refuse(400, "The request could not be read. Reload the page and try again.");
   if (parsed === "too long") return refuse(413, "This text is too long.");
   if (!provider.isConfigured()) return refuse(503, "The AI service has not been set up on this site yet.");
-  // Vercel sets this header itself, so a visitor cannot choose it.
-  if (!isOpenIn(request.headers.get("x-vercel-ip-country"))) return refuse(451, "The AI text tools are not available in your country yet, because of the terms of our AI provider. All other tools work, and so does the quick proofreading check.");
+  const prompt = promptFor(parsed);
   // Set by the host. Without one, everybody shares one allowance.
-  const wait = waitFor(request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local");
+  const wait = waitFor(request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local", costOf(prompt));
   if (wait) return refuse(429, wait > 3600 ? "You have reached today's limit for the AI text tools. Please come back tomorrow." : "That was a lot of requests in a short time.", wait);
 
   const stop = new AbortController();
   request.signal.addEventListener("abort", () => stop.abort());
-  const events = provider.generate(promptFor(parsed), stop.signal);
+  const events = provider.generate(prompt, stop.signal);
   const encoder = new TextEncoder();
   return new Response(
     new ReadableStream<Uint8Array>({

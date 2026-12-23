@@ -5,7 +5,7 @@ import type { Language } from "@/lib/ai/text/languages";
 export type Length = "short" | "medium" | "detailed";
 export type Task = "write" | "clear" | "formal" | "casual" | "shorten" | "expand";
 export type Form = "email" | "message" | "announcement" | "description" | "text";
-export type Level = "easy" | "beginner" | "student";
+export type Level = "child" | "beginner" | "student";
 export type Style = "simple" | "steps" | "example" | "terms";
 
 export type AssistantRequest =
@@ -20,11 +20,10 @@ export type AssistantRequest =
 export type AssistantEvent = { text: string } | { end: "complete" | "cut" } | { error: string; retryAfter?: number };
 
 /**
- * Most the server accepts in one request, in estimated tokens. The free plan counts
- * requests per day more strictly than their size, so a few large ones are better
- * than many small ones. Answers have to be finished within a minute.
+ * Most the server accepts in one request, in estimated tokens. Every token takes
+ * something from the free amount of the day, and answers have to be finished within a minute.
  */
-export const REQUEST_TOKENS = { summarise: 20_000, actions: 20_000, write: 2000, translate: 4000, proofread: 3000, explain: 3000 } as const satisfies Record<AssistantRequest["kind"], number>;
+export const REQUEST_TOKENS = { summarise: 8000, actions: 8000, write: 2000, translate: 2000, proofread: 2000, explain: 3000 } as const satisfies Record<AssistantRequest["kind"], number>;
 
 /** A careful guess. Chinese and Japanese need about one token per character, English one per four. */
 export function estimateTokens(text: string): number {

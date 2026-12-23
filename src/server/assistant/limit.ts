@@ -1,10 +1,10 @@
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
-/** All visitors share one free allowance at the provider, so nobody gets a large part of it. */
-const PER_MINUTE = 8;
-const PER_DAY = 40;
+const PER_MINUTE = 10;
+/** Of the 10,000 "neurons" a day that all visitors share, so that nobody uses up everything. See `costOf`. */
+const PER_DAY = 2500;
 
-const visitors = new Map<string, number[]>();
+const visitors = new Map<string, { time: number; cost: number }[]>();
 
 /**
  * Seconds to wait, or 0 when the request may go ahead.
@@ -12,14 +12,15 @@ const visitors = new Map<string, number[]>();
  * Addresses are held in memory only, never stored or logged. Each server
  * instance counts for itself, so this stops a runaway page, not a determined
  * attacker. The real ceiling is the free plan of the provider, which then refuses.
+ * People in one school or office often share an address, and then this limit too.
  */
-export function waitFor(visitor: string, now = Date.now()): number {
-  if (visitors.size > 5000) for (const [key, times] of visitors) if (now - times[times.length - 1] > DAY) visitors.delete(key);
+export function waitFor(visitor: string, cost: number, now = Date.now()): number {
+  if (visitors.size > 5000) for (const [key, uses] of visitors) if (now - uses[uses.length - 1].time > DAY) visitors.delete(key);
   if (visitors.size > 20_000) visitors.clear();
-  const times = (visitors.get(visitor) ?? []).filter((time) => now - time < DAY);
-  const recent = times.filter((time) => now - time < MINUTE);
-  if (times.length >= PER_DAY) return Math.ceil((times[0] + DAY - now) / 1000);
-  if (recent.length >= PER_MINUTE) return Math.ceil((recent[0] + MINUTE - now) / 1000);
-  visitors.set(visitor, [...times, now]);
+  const uses = (visitors.get(visitor) ?? []).filter(({ time }) => now - time < DAY);
+  const recent = uses.filter(({ time }) => now - time < MINUTE);
+  if (uses.length && uses.reduce((sum, use) => sum + use.cost, cost) > PER_DAY) return Math.max(3601, Math.ceil((uses[0].time + DAY - now) / 1000));
+  if (recent.length >= PER_MINUTE) return Math.ceil((recent[0].time + MINUTE - now) / 1000);
+  visitors.set(visitor, [...uses, { time: now, cost }]);
   return 0;
 }

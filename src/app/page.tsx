@@ -32,7 +32,7 @@ const reasons = [
 const privacyFacts = [
   "Files are opened, processed and saved in your browser's memory, including by the AI photo and video tools.",
   "The site's security policy tells your browser to refuse connections to other servers, so a file cannot be sent to one.",
-  "The AI text tools are the exception. They send the text you enter, never the file, to Google's Gemini API, and ask you before the first time. We do not store it, but Google may use it to improve its products.",
+  "The AI text tools are the exception. They send the text you enter, never the file, to Cloudflare, which runs the AI, and ask you before the first time. We do not store it, and it is not used to train AI.",
   "There are no analytics scripts, tracking cookies or accounts.",
   "Closing the page, or pressing Start over, discards the file.",
 ];

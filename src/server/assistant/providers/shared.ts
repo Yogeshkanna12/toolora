@@ -1,7 +1,7 @@
 import type { AssistantEvent } from "@/features/assistant/protocol";
 import type { Prompt } from "../prompts";
 
-/** What every AI provider has to offer. To add one, write a file like gemini.ts and choose it in ../provider.ts. */
+/** What every AI provider has to offer. To add one, write a file like cloudflare.ts and choose it in ../provider.ts. */
 export interface Provider {
   isConfigured(): boolean;
   /** Yields pieces of text, then one `end` or `error`. `signal` stops the work, also at the provider. */

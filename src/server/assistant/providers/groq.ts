@@ -1,8 +1,8 @@
 import { BUSY, DOWN, guarded, log, readEvents, TOO_LONG, type Provider } from "./shared";
 
 /**
- * NOT IN USE. The former provider, kept until Gemini has been confirmed with a real key.
- * The site tells visitors that their text goes to Google, so do not switch back without changing that.
+ * NOT IN USE. The former provider, kept until Cloudflare has been confirmed with a real key.
+ * The site tells visitors that their text goes to Cloudflare, so do not switch back without changing that.
  */
 const settings = () => ({ key: process.env.GROQ_API_KEY, model: process.env.GROQ_MODEL || "openai/gpt-oss-120b" });
 
@@ -23,7 +23,6 @@ export const groq: Provider = {
       body: JSON.stringify({
         model, messages: [{ role: "system", content: prompt.system }, ...prompt.messages], stream: true, max_completion_tokens: prompt.maxTokens,
         ...(model.includes("gpt-oss") ? { reasoning_effort: "low", include_reasoning: false } : {}),
-        ...(prompt.schema ? { response_format: { type: "json_schema", json_schema: { name: "answer", strict: true, schema: prompt.schema } } } : {}),
       }),
     });
     if (!response.ok || !response.body) {

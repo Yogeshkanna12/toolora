@@ -20,7 +20,7 @@ const sections = [
   {
     title: "How it stays free",
     body: [
-      "Your own browser does nearly all the processing, so there are no conversion servers to pay for. The AI text tools use a free service from Google, which has a daily limit that all visitors share. That keeps running costs low enough to avoid charging you or showing advertisements.",
+      "Your own browser does nearly all the processing, so there are no conversion servers to pay for. The AI text tools use a free service from Cloudflare, which has a daily limit that all visitors share. That keeps running costs low enough to avoid charging you or showing advertisements.",
       "If the project needs support in future, it will come from sponsorships or grants, never from locking features or selling data.",
     ],
   },
@@ -28,8 +28,8 @@ const sections = [
     title: "How your files are handled",
     body: [
       "Files are read into your browser's memory, processed there and saved back to your device. They are not uploaded, stored or logged.",
-      "The AI text tools (summaries, writing, translation, explanations and the thorough proofreading check) work differently. They send the text you enter through our server to Google's Gemini API, and ask for your agreement before the first time. We do not store or log that text. We use Google's free service, so Google may use texts and answers to improve its products, and people at Google may read them. It also keeps them for 55 days to prevent abuse. Please do not enter personal, sensitive or confidential information.",
-      "Google's terms do not allow these tools for anyone under 18, and do not allow the free service in the European Economic Area, Switzerland and the United Kingdom, so the AI text tools are closed there for now.",
+      "The AI text tools (summaries, writing, translation, explanations and the thorough proofreading check) work differently. They send the text you enter through our server to Cloudflare, the company that runs the AI, and ask for your agreement before the first time. We do not store or log that text. Cloudflare says it does not keep it after answering, except where security or the law requires it, and does not use it to train AI. Please leave out names, addresses, passwords and anything else that is private.",
+      "The answers are written by AI and can be wrong. If you are under 18, ask a parent or guardian before you use these tools. Nobody may use them to break the law, to deceive, threaten or harass people, or to make sexual content about minors.",
       "Three things are kept in your browser: a note that you have already seen the introduction, your agreement for the AI text tools, and the photo and video AI models you have used, so that they are not downloaded again. Clearing the data for this site removes them.",
     ],
   },
