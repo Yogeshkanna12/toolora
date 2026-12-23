@@ -25,16 +25,8 @@ for (const file of ["ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-
   await cp(join(root, "node_modules/onnxruntime-web/dist", file), join(ort, file));
 }
 
-// Runtimes of the text tools: the language model, the translator and the English proofreader.
-for (const [folder, files] of Object.entries({
-  wllama: { "@wllama/wllama/esm/wasm/wllama.wasm": "wllama.wasm", "@wllama/wllama-compat/wasm/wllama.wasm": "wllama-compat.wasm" },
-  bergamot: Object.fromEntries(
-    ["translator-worker.js", "bergamot-translator-worker.js", "bergamot-translator-worker.wasm"].map((file) => [`@browsermt/bergamot-translator/worker/${file}`, file]),
-  ),
-  harper: { "harper.js/dist/harper_wasm_slim_bg.wasm": "harper.wasm" },
-})) {
-  const destination = join(root, "public", folder);
-  await rm(destination, { recursive: true, force: true });
-  await mkdir(destination, { recursive: true });
-  for (const [from, to] of Object.entries(files)) await cp(join(root, "node_modules", from), join(destination, to));
-}
+// Harper checks English spelling and grammar in the browser.
+const harper = join(root, "public/harper");
+await rm(harper, { recursive: true, force: true });
+await mkdir(harper, { recursive: true });
+await cp(join(root, "node_modules/harper.js/dist/harper_wasm_slim_bg.wasm"), join(harper, "harper.wasm"));

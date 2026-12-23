@@ -5,7 +5,7 @@ The name is set once, in `src/config/site.ts`.
 
 ## Run it
 
-Node 22.13 or newer. The download is about 1.4 GB, because the AI models are part of the repository.
+Node 22.13 or newer. The download is about 1.4 GB: the photo and video models are part of the repository, and its history still holds former text models.
 
 ```bash
 npm install
@@ -102,7 +102,6 @@ Nothing is downloaded. The browser sends one task to `/api/assistant`, which add
 - **Young visitors:** the prompts for writing and explaining ask for answers suitable for under-18s (`YOUNG` in `prompts.ts`). That is an instruction to the AI, not a guarantee. The site does not ask for parental consent. Privacy laws for children require it in some countries, so get legal advice before launch.
 - **Lists as JSON:** Cloudflare does not guarantee JSON for this model, so the server checks it (`findJson`).
 - **Another provider:** write a file like `src/server/assistant/providers/cloudflare.ts` and choose it in `provider.ts`. Then change the consent text and its storage name in `parts.tsx`, because visitors agreed to Cloudflare only.
-- `providers/groq.ts` is the former provider. It is not in use, and can be deleted once Cloudflare has been confirmed.
 - Quick proofreading (Harper), quotes, warnings, language detection and reading documents still happen in the browser.
 
 ### Education and productivity tools
@@ -126,8 +125,13 @@ Nothing is downloaded here either. They use the same key, limits and provider as
 
 **Check the real AI.** The tests use a stand-in (`tests/fake-provider.mjs`), so they say nothing about the quality of answers. After changing a prompt or model, try each tool with a real key.
 
-The former in-browser models are still in `public/models/text` and `src/lib/ai/text/{writer,translator,files}.ts`. No page uses them.
-They stay until the quality of the new answers has been checked, and can then be deleted, about 1.1 GB.
+The text tools once ran on models in the browser. Commit `3af9aff` is the last one that holds those files.
+
+## Deployment size
+
+A deployment holds about 450 MB, almost all of it the photo and video models in `public/models`. Every deployment that the host keeps
+counts again, so delete old ones or shorten how long they are kept. Next.js adds its image library (`sharp`) to most functions.
+`next.config.ts` leaves it out, because no page uses `next/image`. Undo that before using it.
 
 ## Add a tool
 
@@ -165,7 +169,6 @@ Remove the matching `planned` entry in `src/config/categories.ts`.
 - **Diagrams** have up to 30 boxes. They are laid out automatically, and boxes cannot be dragged.
 - **Presentations** have no pictures or charts, and are not mirrored for languages written from right to left. Fonts can differ slightly between computers.
 - **Product descriptions:** the check for invented claims looks for typical words and numbers. It cannot find every one.
-- **WebGPU** for the former text models could not be tested on the build machine. If it fails, the processor takes over.
 - Password-protected PDFs and old `.doc` files are not supported.
 - Very large files are limited by the memory of the visitor's device.
 

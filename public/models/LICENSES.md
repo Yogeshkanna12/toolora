@@ -26,31 +26,10 @@ and that LaMa's Fourier transform is written as an equal matrix product.
 The runtime is ONNX Runtime Web (MIT, Microsoft). Video files are read and
 written with Mediabunny (MPL-2.0, Vanilagy), used unmodified.
 
-## Text models, in `text/`
+## Text tools
 
-These run with llama.cpp and Bergamot instead, and were packed with
-`scripts/models/build_text.py`.
-
-| Files | Model | Used for | Licence | Source |
-| --- | --- | --- | --- | --- |
-| `writer-*` | Gemma 3 1B instruction-tuned, QAT 4-bit, Google | Summarizer, Writing, Proofreading, Explain | Gemma Terms of Use, commercial use allowed | hub.docker.com/r/ai/gemma3-qat (tag 1B-Q4_K_M), originally huggingface.co/google/gemma-3-1b-it-qat-q4_0-gguf |
-| `esen-*`, `enes-*` and the other pairs | Firefox Translations models, Mozilla | Translator, and other languages in Summarizer and Writing | MPL-2.0 | github.com/mozilla/translations, files from its public model storage |
-
-Gemma is open-weight, not open source: its terms include a list of prohibited uses
-that also binds the people who use or redistribute it.
-
-- Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms.
-  A copy is in `text/GEMMA_TERMS.txt`. The prohibited uses are at ai.google.dev/gemma/prohibited_use_policy.
-- **Modified files:** the `writer-*` files were changed from Google's release. The word table was stored
-  as 4-bit instead of 16-bit numbers, the tokenizer entries and the size of
-  the attention window (512) were taken from the regular Gemma 3 1B file,
-  and the result was split into parts.
-- The Firefox Translations models are unmodified apart from being packed together. Their source is at the address above.
-
-The programs that run them, all unmodified: wllama with llama.cpp (MIT, Xuan Son Nguyen and the
-ggml authors), Bergamot Translator (MPL-2.0, github.com/browsermt/bergamot-translator), Harper for
-the proofreading rules (Apache-2.0, Automattic, github.com/Automattic/harper) and Efficient Language
-Detector (Apache-2.0, Nito T.M., github.com/nitotm/efficient-language-detector-js).
+Harper has the proofreading rules (Apache-2.0, Automattic, github.com/Automattic/harper), and Efficient Language
+Detector recognises languages (Apache-2.0, Nito T.M., github.com/nitotm/efficient-language-detector-js). Both are unmodified.
 
 ## Notices
 

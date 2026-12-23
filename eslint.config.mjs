@@ -11,8 +11,6 @@ const eslintConfig = defineConfig([
     ".next/**",
     "public/pdfjs/**",
     "public/ort/**",
-    "public/wllama/**",
-    "public/bergamot/**",
     "public/harper/**",
     "out/**",
     "build/**",

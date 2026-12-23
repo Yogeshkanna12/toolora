@@ -28,6 +28,9 @@ const contentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Next.js adds its image library to every function. Nothing here uses next/image, so leave it out.
+  // Remove this line before using next/image, or ImageResponse with renderer "sharp".
+  outputFileTracingExcludes: { "/**": ["./node_modules/sharp/**/*", "./node_modules/@img/**/*"] },
   // cacheComponents is deliberately left off: it keeps recently visited routes
   // mounted but hidden, which would keep a visitor's documents in memory after
   // they navigate away from a tool.
