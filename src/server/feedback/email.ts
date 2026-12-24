@@ -13,6 +13,19 @@ function settings() {
   return key && recipient && isEmail(recipient) ? { key, recipient, sender: process.env.FEEDBACK_SENDER?.trim() || DEFAULT_SENDER } : null;
 }
 
+/**
+ * Why Resend refused, for the logs, in words of our own. Its answer is never logged,
+ * because it can name the owner of the account, and 403 alone has several meanings.
+ */
+function reasonOf(answer: unknown, key: string): string {
+  const { name, message } = (typeof answer === "object" && answer !== null ? answer : {}) as { name?: unknown; message?: unknown };
+  const text = typeof message === "string" ? message : "";
+  if (/testing emails/i.test(text)) return "the recipient is not the address that owns the Resend account";
+  if (/not verified/i.test(text)) return "the domain of the sender is not verified";
+  if (/api key/i.test(text) || name === "invalid_api_key") return key.startsWith("re_") ? "the key is not valid" : "the key is not valid and does not look like a Resend key";
+  return typeof name === "string" && /^[a-z_]{3,40}$/.test(name) ? name : "no reason given";
+}
+
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 
 /** What the customer wrote is always shown as plain text, never as markup. */
@@ -48,9 +61,12 @@ export async function deliver(feedback: Feedback): Promise<boolean> {
       body: JSON.stringify({ from: config.sender, to: [config.recipient], reply_to: feedback.email, ...compose(feedback) }),
       signal: AbortSignal.timeout(TIMEOUT),
     });
-    if (response.ok && typeof (await response.json())?.id === "string") return true;
-    // Only the status: the service's own message can contain the recipient's address.
-    console.error(`feedback: email service answered ${response.status}`);
+    if (response.ok) {
+      if (typeof (await response.json())?.id === "string") return true;
+      console.error("feedback: email service did not confirm the message");
+      return false;
+    }
+    console.error(`feedback: email service answered ${response.status} (${reasonOf(await response.json().catch(() => null), config.key)})`);
   } catch {
     console.error("feedback: email service could not be reached or did not answer properly");
   }

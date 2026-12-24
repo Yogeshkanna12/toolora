@@ -85,6 +85,35 @@ test("without working settings nothing counts as delivered, and nothing private 
   }
 });
 
+test("the log says why the email service refused, without addresses or the key", async () => {
+  const lines: string[] = [];
+  const log = console.error;
+  const real = globalThis.fetch;
+  console.error = (...args) => void lines.push(args.join(" "));
+  try {
+    for (const [key, status, answer, expected] of [
+      ["re_secret", 403, { name: "validation_error", message: `You can only send testing emails to your own email address (${OWNER}).` }, "403 (the recipient is not the address that owns the Resend account)"],
+      ["re_secret", 403, { name: "validation_error", message: `The ${OWNER} domain is not verified.` }, "403 (the domain of the sender is not verified)"],
+      ["re_secret", 400, { name: "validation_error", message: "API key is invalid" }, "400 (the key is not valid)"],
+      ["secret-key", 403, { name: "invalid_api_key", message: "" }, "403 (the key is not valid and does not look like a Resend key)"],
+      ["re_secret", 429, { name: "daily_quota_exceeded", message: "x" }, "429 (daily_quota_exceeded)"],
+      ["re_secret", 500, { name: OWNER, message: OWNER }, "500 (no reason given)"],
+      ["re_secret", 502, null, "502 (no reason given)"],
+      ["re_secret", 200, {}, "did not confirm"],
+    ] as const) {
+      Object.assign(process.env, { RESEND_API_KEY: key, FEEDBACK_RECIPIENT_EMAIL: OWNER });
+      globalThis.fetch = async () => new Response(answer ? JSON.stringify(answer) : "<html>", { status });
+      expect(await deliver(good), expected).toBe(false);
+      expect(lines.at(-1)).toContain(expected);
+    }
+    expect(lines.join()).not.toMatch(/secret|owner-for-tests|asha/i);
+  } finally {
+    console.error = log;
+    globalThis.fetch = real;
+    for (const name of ["RESEND_API_KEY", "FEEDBACK_RECIPIENT_EMAIL"]) delete process.env[name];
+  }
+});
+
 test("the page replaces the contact page", async ({ page }) => {
   await page.goto("/contact");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your Feedback Matters");
