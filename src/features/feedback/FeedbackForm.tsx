@@ -1,18 +1,20 @@
 "use client";
 
-import { CircleCheck, LoaderCircle, Send, TriangleAlert } from "lucide-react";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Button } from "@/components/ui/Button";
+import { ExternalLink, Mail, TriangleAlert } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Button, buttonClass } from "@/components/ui/Button";
+import { CopyButton } from "@/features/assistant/components/parts";
 import { cn } from "@/lib/cn";
 import { FEATURES, LIMITS, TYPES, checkFeedback, cleanMessage, type Feedback, type FeedbackErrors } from "./feedback";
+import { draftOf, type Draft } from "./gmail";
 import { StarRating } from "./StarRating";
 
 const EMPTY: Feedback = { name: "", email: "", feature: "", type: "", rating: 0, message: "" };
 const ORDER = ["name", "email", "feature", "type", "rating", "message"] as const;
-const FAILED = "Your feedback could not be submitted right now. Please try again later.";
 const control = "mt-2 w-full rounded-control border bg-background px-4 text-white transition-colors placeholder:text-muted focus-visible:border-primary disabled:opacity-60";
 
-type State = { status: "idle" | "sending" | "sent" } | { status: "failed"; message: string };
+/** `blocked`: the browser did not let the new tab open. */
+type Opened = { draft: Draft; blocked: boolean };
 
 function Field({ id, label, optional, error, children }: { id: string; label: string; optional?: boolean; error?: string; children: ReactNode }) {
   return (
@@ -27,65 +29,48 @@ function Field({ id, label, optional, error, children }: { id: string; label: st
 export function FeedbackForm() {
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState<FeedbackErrors>({});
-  const [state, setState] = useState<State>({ status: "idle" });
+  const [opened, setOpened] = useState<Opened | null>(null);
   const form = useRef<HTMLFormElement>(null);
-  const website = useRef<HTMLInputElement>(null);
+  /** Set at once, so that a second click cannot open a second window before the page has been drawn again. */
   const busy = useRef(false);
-  const sending = state.status === "sending";
+  const answer = useRef<HTMLDivElement>(null);
+  // On a phone the answer would otherwise appear below the screen.
+  useEffect(() => { if (opened) answer.current?.scrollIntoView({ block: "nearest" }); }, [opened]);
   const length = cleanMessage(values.message).length;
 
   const set = <K extends keyof Feedback>(key: K, value: Feedback[K]) => {
     setValues((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
-    if (state.status !== "sending") setState({ status: "idle" });
+    setOpened(null);
+    busy.current = false;
   };
 
-  const showErrors = (found: FeedbackErrors) => {
-    setErrors(found);
-    const first = ORDER.find((key) => found[key]);
-    // After the next paint: the fields are disabled while a message is being sent.
-    if (first) requestAnimationFrame(() => form.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus());
-  };
-
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
     if (busy.current) return;
     const { feedback, errors: found } = checkFeedback({ ...values });
-    if (Object.keys(found).length) {
-      setState({ status: "idle" });
-      return showErrors(found);
-    }
+    setErrors(found);
+    const first = ORDER.find((key) => found[key]);
+    if (first) return form.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
     busy.current = true;
-    setErrors({});
-    setState({ status: "sending" });
-    try {
-      const response = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...feedback, website: website.current?.value ?? "" }), signal: AbortSignal.timeout(20_000) });
-      const result: { ok?: boolean; error?: string; errors?: FeedbackErrors } = await response.json();
-      if (response.ok && result.ok) {
-        setValues(EMPTY);
-        setState({ status: "sent" });
-      } else {
-        setState({ status: "failed", message: result.error ?? FAILED });
-        if (result.errors) showErrors(result.errors);
-      }
-    } catch {
-      setState({ status: "failed", message: FAILED });
-    } finally {
-      busy.current = false;
-    }
+    const draft = draftOf(feedback);
+    // Without waiting for anything first: browsers only allow a new tab as the direct result of a click.
+    // "noopener" would always return null, so that a blocked tab could not be told from an open one.
+    const tab = window.open(draft.gmail, "_blank");
+    if (tab) tab.opener = null;
+    setOpened({ draft, blocked: !tab });
   };
 
   const props = (key: keyof Feedback) => ({
     id: key,
     name: key,
-    disabled: sending,
     "aria-invalid": Boolean(errors[key]),
     "aria-describedby": errors[key] ? `${key}-error` : undefined,
     className: cn(control, "h-12", errors[key] ? "border-danger" : "border-line hover:border-line-strong"),
   });
 
   return (
-    <form ref={form} noValidate onSubmit={submit} aria-label="Feedback" aria-busy={sending} className="relative flex flex-col gap-6 overflow-x-clip rounded-panel border border-line bg-surface p-5 shadow-panel sm:p-8">
+    <form ref={form} noValidate onSubmit={submit} aria-label="Feedback" className="relative flex flex-col gap-6 overflow-x-clip rounded-panel border border-line bg-surface p-5 shadow-panel sm:p-8">
       <div className="grid gap-6 sm:grid-cols-2">
         <Field id="name" label="Name" error={errors.name}>
           <input {...props("name")} type="text" autoComplete="name" required placeholder="Enter your name" value={values.name} onChange={(event) => set("name", event.target.value)} />
@@ -106,7 +91,7 @@ export function FeedbackForm() {
           </select>
         </Field>
       </div>
-      <StarRating value={values.rating} onChange={(rating) => set("rating", rating)} disabled={sending} error={errors.rating} />
+      <StarRating value={values.rating} onChange={(rating) => set("rating", rating)} error={errors.rating} />
       <div>
         <Field id="message" label="Your feedback" error={errors.message}>
           <textarea
@@ -124,24 +109,30 @@ export function FeedbackForm() {
           {length.toLocaleString("en")} / {LIMITS.message.toLocaleString("en")} characters{length < LIMITS.messageMin && `, at least ${LIMITS.messageMin}`}
         </p>
       </div>
-      {/* Only programs that fill in every field find this one. */}
-      <div aria-hidden className="absolute -left-[200vw] top-0">
-        <label>Website<input ref={website} type="text" name="website" tabIndex={-1} autoComplete="off" /></label>
-      </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-line pt-6">
-        <Button type="submit" size="lg" disabled={sending} className="w-full sm:w-auto">
-          {sending ? <LoaderCircle aria-hidden className="size-4 motion-safe:animate-spin" /> : <Send aria-hidden className="size-4" />}
-          {sending ? "Sending…" : "Send feedback"}
+        <Button type="submit" size="lg" disabled={opened !== null} className="w-full sm:w-auto">
+          <Mail aria-hidden className="size-4" /> Continue in Gmail
         </Button>
         <p className="min-w-60 flex-1 text-sm leading-relaxed text-muted">
-          Your feedback and email address are used to respond to your submission and improve Toolsmith. Your details will not be displayed publicly. An email service, Resend, delivers your message to us.
+          Gmail opens in a new tab with your feedback filled in. Nothing is sent until you press Send there. This website does not store your feedback. Your name and email address are part of the message and are used to respond to you. Your details will not be displayed publicly.
         </p>
       </div>
       <div role="status" className="empty:-mt-6">
-        {state.status === "sent" && <p className="flex gap-3 rounded-card border border-success/40 bg-success/10 px-4 py-3 leading-relaxed"><CircleCheck aria-hidden className="mt-1 size-5 shrink-0 text-success" />Thank you for your feedback! Your response has been received successfully. We appreciate your help in improving Toolsmith.</p>}
-      </div>
-      <div role="alert" className="empty:-mt-6">
-        {state.status === "failed" && <p className="flex gap-3 rounded-card border border-danger/40 bg-danger/10 px-4 py-3 leading-relaxed"><TriangleAlert aria-hidden className="mt-1 size-5 shrink-0 text-danger" />{state.message}</p>}
+        {opened && (
+          <div ref={answer} className={cn("scroll-mb-4 rounded-card border px-4 py-4 leading-relaxed sm:px-5", opened.blocked ? "border-danger/40 bg-danger/10" : "border-line-strong bg-background")}>
+            <p className="flex gap-3 font-medium">
+              {opened.blocked ? <TriangleAlert aria-hidden className="mt-1 size-5 shrink-0 text-danger" /> : <Mail aria-hidden className="mt-1 size-5 shrink-0" />}
+              {opened.blocked ? "Your browser blocked the Gmail window. Use the button below to open it." : "Almost done: press Send in the Gmail tab. Your feedback has not been sent yet."}
+            </p>
+            {!opened.draft.complete && <p className="mt-2">Your feedback is too long to be filled in automatically. Choose &ldquo;Copy feedback&rdquo;, then paste it into the email where it says so.</p>}
+            <div className="mt-4 flex flex-wrap gap-3">
+              <a href={opened.draft.gmail} target="_blank" rel="noopener noreferrer" className={buttonClass(opened.blocked ? "primary" : "ghost", "sm")}><ExternalLink aria-hidden className="size-4" /> {opened.blocked ? "Open Gmail" : "Open Gmail again"}</a>
+              <a href={opened.draft.mailto} className={buttonClass("ghost", "sm")}><Mail aria-hidden className="size-4" /> Open your email app</a>
+              <CopyButton text={opened.draft.text} label={opened.draft.complete ? "Copy message" : "Copy feedback"} />
+            </div>
+            <p className="mt-3 text-sm text-muted">If you only see your inbox, as can happen on phones, or do not use Gmail, open your email app instead.</p>
+          </div>
+        )}
       </div>
     </form>
   );

@@ -29,10 +29,10 @@ The photo and video tests run real models, so run those one at a time: `npx play
 Copy `.env.example` to `.env.local`. On a host such as Vercel, add the same names as environment variables.
 
 - `NEXT_PUBLIC_SITE_URL`: used for canonical links, the sitemap and share images.
-- `FEEDBACK_RECIPIENT_EMAIL` and `RESEND_API_KEY`: the feedback form at `/contact` emails each message to this address through Resend. Without them the form says that it could not send. Until you verify a domain at Resend, it only delivers to the address of the Resend account. Keep both out of git and never give them a `NEXT_PUBLIC_` name.
-- `FEEDBACK_SENDER`: optional, for a sender on your own verified domain.
 - `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`: from the Cloudflare dashboard, under Workers AI, "Use REST API". Without them the AI text, education and productivity tools say they are not set up yet. Keep them out of git and never give them a `NEXT_PUBLIC_` name.
 - `CLOUDFLARE_AI_MODEL`: optional, `@cf/openai/gpt-oss-120b` by default. The handwriting and speech models are set in `providers/cloudflare.ts`.
+
+The feedback form at `/contact` needs no settings. It opens Gmail in a new tab with the message filled in, and the visitor sends it. The address is in `src/features/feedback/gmail.ts`.
 
 ## Where things are
 

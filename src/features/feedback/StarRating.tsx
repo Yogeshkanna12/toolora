@@ -9,21 +9,20 @@ interface Props {
   /** 0 while nothing is chosen. */
   value: number;
   onChange: (value: number) => void;
-  disabled: boolean;
   error?: string;
 }
 
 /** Five radio buttons drawn as stars, so arrow keys and screen readers work as people expect. */
-export function StarRating({ value, onChange, disabled, error }: Props) {
+export function StarRating({ value, onChange, error }: Props) {
   const [hover, setHover] = useState(0);
   const shown = hover || value;
   return (
-    <fieldset role="radiogroup" aria-invalid={Boolean(error)} aria-required disabled={disabled} aria-describedby={error ? "rating-error" : undefined}>
+    <fieldset role="radiogroup" aria-invalid={Boolean(error)} aria-required aria-describedby={error ? "rating-error" : undefined}>
       <legend className="font-ui text-sm font-medium">Your rating</legend>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
         <div className="-mx-1.5 flex" onPointerLeave={() => setHover(0)}>
           {RATINGS.map((label, i) => (
-            <label key={label} onPointerEnter={(event) => { if (event.pointerType === "mouse" && !disabled) setHover(i + 1); }} className="relative grid size-11 place-items-center rounded-control has-focus-visible:outline-2 has-focus-visible:outline-accent sm:size-12">
+            <label key={label} onPointerEnter={(event) => { if (event.pointerType === "mouse") setHover(i + 1); }} className="relative grid size-11 place-items-center rounded-control has-focus-visible:outline-2 has-focus-visible:outline-accent sm:size-12">
               <input
                 type="radio"
                 name="rating"
