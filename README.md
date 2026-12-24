@@ -165,8 +165,6 @@ Next.js adds its image library (`sharp`) to most functions. `next.config.ts` lea
 3. Build the interface from `FileDropzone`, `ToolWorkspace`, `ProcessingStatus` and `DownloadResult`.
 4. Add the route, using an existing one as a pattern, and a test that checks the downloaded file.
 
-Remove the matching `planned` entry in `src/config/categories.ts`.
-
 ## Known limits
 
 - **Word to PDF** uses its own layout, not Word's. Page breaks can differ. Charts, SmartArt and shapes are left out, and the tool says so.

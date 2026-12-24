@@ -6,8 +6,7 @@ import { introBootstrapScript } from "@/components/hero/intro-bootstrap";
 import { ToolGrid } from "@/components/tools/ToolGrid";
 import { CategoryIcon, ToolIcon } from "@/components/tools/ToolIcon";
 import { ToolSearch } from "@/components/tools/ToolSearch";
-import { Badge } from "@/components/ui/Badge";
-import { categories, getCategory } from "@/config/categories";
+import { categories } from "@/config/categories";
 import { recentTools, tools, toolsByCategory } from "@/config/tools";
 import { assetHost } from "@/config/assets";
 import { siteConfig } from "@/config/site";
@@ -43,8 +42,6 @@ const privacyFacts = [
 const heading = "reveal display-heading text-[clamp(2.25rem,5vw,3.75rem)]";
 
 export default function HomePage() {
-  const live = categories.filter((category) => category.href);
-  const soon = categories.filter((category) => !category.href);
   const dateFormat = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
   return (
@@ -107,7 +104,7 @@ export default function HomePage() {
       <section id="categories" className="container-page py-20 md:py-28" aria-labelledby="categories-heading">
         <h2 id="categories-heading" className={heading}>Explore categories</h2>
         <div className="mt-10 grid gap-4 md:grid-cols-2">
-          {live.map((category) => (
+          {categories.map((category) => (
             <div key={category.id} data-scene={category.id} className="scene reveal flex flex-col overflow-hidden rounded-panel border border-line bg-surface p-7 md:p-8 md:last-of-type:odd:col-span-2">
               <CategoryIcon id={category.id} className="size-10 text-accent" />
               <h3 className="mt-6 font-ui text-2xl font-semibold tracking-tight">{category.name}</h3>
@@ -121,23 +118,11 @@ export default function HomePage() {
                   </li>
                 ))}
               </ul>
-              <Link href={category.href!} className="mt-auto inline-flex min-h-11 items-center gap-2 font-button font-medium transition-colors hover:text-accent">
+              <Link href={category.href} className="mt-auto inline-flex min-h-11 items-center gap-2 font-button font-medium transition-colors hover:text-accent">
                 Open {category.shortName} tools <ArrowRight aria-hidden className="size-4" />
               </Link>
             </div>
           ))}
-          <ul className="grid overflow-hidden rounded-panel border border-line sm:grid-cols-2 md:col-span-2 lg:grid-cols-4">
-            {soon.map((category) => (
-              <li key={category.id} className="-mr-px -mb-px border-r border-b border-line p-6">
-                <div className="flex items-start justify-between gap-3">
-                  <CategoryIcon id={category.id} className="size-7 text-muted" />
-                  <Badge tone="accent">Coming soon</Badge>
-                </div>
-                <h3 className="mt-5 font-ui text-lg font-semibold tracking-tight">{getCategory(category.id).name}</h3>
-                <p className="mt-1.5 leading-relaxed text-muted">{category.description}</p>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 

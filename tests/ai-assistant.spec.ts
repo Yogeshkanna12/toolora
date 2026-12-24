@@ -45,7 +45,7 @@ test("no tool downloads a language model", async ({ page }) => {
     await page.getByRole("button", { name: "Try an example" }).first().click();
     await page.getByRole("button", { name: button }).last().click();
     await expect(page.getByRole("button", { name: /^Copy/ }).first(), tool).toBeEnabled();
-    await expect(page.getByText(/Nothing to download/), tool).toBeVisible();
+    await expect(page.getByText(/Nothing to download|Leave out anything private/), tool).toHaveCount(0);
   }
   expect(models).toEqual([]);
 });

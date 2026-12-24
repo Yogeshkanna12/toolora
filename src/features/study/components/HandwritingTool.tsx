@@ -7,7 +7,7 @@ import { ProcessingStatus } from "@/components/tools/ProcessingStatus";
 import { ResultHeading } from "@/components/tools/ResultHeading";
 import { ToolWorkspace } from "@/components/tools/ToolWorkspace";
 import { Button, buttonClass } from "@/components/ui/Button";
-import { Caution, field, panel, ServiceNotice, useConsent } from "@/features/assistant/components/parts";
+import { Caution, field, panel, useConsent } from "@/features/assistant/components/parts";
 import { cn } from "@/lib/cn";
 import { LIMITS } from "@/lib/constants";
 import { useObjectUrl } from "@/lib/use-object-url";
@@ -125,6 +125,7 @@ export function HandwritingTool() {
       }
       settings={
         <>
+          {dialog}
           <div>
             <h2 className="font-ui font-semibold">For the best result</h2>
             <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted">
@@ -135,7 +136,6 @@ export function HandwritingTool() {
           </div>
           <Button size="lg" className="w-full" disabled={working || !left.length} onClick={() => guard(start, "image")}>{left.length > 1 ? `Read ${left.length} pages` : "Read page"}</Button>
           <Small>Up to {LIMITS.maxPages} pages at a time. Drawings and difficult formulas are not converted.</Small>
-          <div><ServiceNotice what="image" />{dialog}</div>
         </>
       }
     />

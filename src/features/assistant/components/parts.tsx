@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Cloud, Copy, Download, TriangleAlert } from "lucide-react";
+import { Check, Copy, Download, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -125,15 +125,6 @@ export function useConsent() {
   );
   return { guard, dialog };
 }
-
-const NOTICE: Record<Sent, string> = { text: "Your text is sent to", image: "A picture of each page is sent to", audio: "The sound of your recording, and the text made from it, are sent to" };
-
-export const ServiceNotice = ({ what = "text" }: { what?: Sent }) => (
-  <div className="flex items-start gap-3 border-t border-line pt-5 text-sm leading-relaxed text-muted">
-    <Cloud aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
-    <p className="min-w-0">Nothing to download. {NOTICE[what]} <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-white">Cloudflare</a>, which runs the AI. {what === "audio" ? "They are" : "It is"} not stored by us or used to train AI. Leave out anything private.</p>
-  </div>
-);
 
 export function LanguageSelect<T extends string>({ label, value, extra = [], onChange, disabled }: { label: string; value: T; extra?: { value: T; label: string }[]; onChange: (value: T) => void; disabled?: boolean }) {
   return (

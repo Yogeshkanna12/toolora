@@ -8,7 +8,7 @@ import { ToolWorkspace } from "@/components/tools/ToolWorkspace";
 import { Button } from "@/components/ui/Button";
 import { OptionGroup } from "@/components/ui/OptionGroup";
 import { ask, askJson } from "@/features/assistant/client";
-import { Caution, panel, plainText, RichText, ServiceNotice, useConsent } from "@/features/assistant/components/parts";
+import { Caution, panel, plainText, RichText, useConsent } from "@/features/assistant/components/parts";
 import { TextInput } from "@/features/assistant/components/TextInput";
 import { withoutPreamble } from "@/features/assistant/summarise";
 import { cn } from "@/lib/cn";
@@ -160,13 +160,13 @@ export function VivaTool() {
       }
       settings={
         <>
+          {dialog}
           <OptionGroup<VivaLevel> legend="Difficulty" layout="rows" value={level} disabled={working} onChange={setLevel} options={[{ value: "beginner", label: "Beginner", hint: "Definitions and basic ideas" }, { value: "intermediate", label: "Intermediate", hint: "How and why" }, { value: "advanced", label: "Advanced", hint: "Judgement, limits and alternatives" }]} />
           <OptionGroup<"3" | "5" | "8"> legend="Questions in a round" value={count} disabled={working} onChange={setCount} options={[{ value: "3", label: "3" }, { value: "5", label: "5" }, { value: "8", label: "8" }]} />
           {started
             ? <><Small>Changes here apply to your next round.</Small><Button variant="secondary" className="w-full" disabled={working} onClick={restart}><RotateCcw aria-hidden className="size-4" /> Start over</Button></>
             : <Button size="lg" className="w-full" disabled={working || !subject.trim() || !topic.trim() || material.length > FIELD.material} onClick={() => guard(prepare)}>Start practising</Button>}
           <Small>These are practice questions written by AI. Your examiner may ask something else.</Small>
-          <div><ServiceNotice />{dialog}</div>
         </>
       }
     />

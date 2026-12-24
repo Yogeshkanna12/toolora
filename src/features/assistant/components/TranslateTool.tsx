@@ -10,7 +10,7 @@ import { LIMITS } from "@/lib/constants";
 import { ToolError } from "@/lib/errors";
 import { useTask } from "@/lib/use-task";
 import { translateText } from "../translate-text";
-import { CopyButton, DownloadButton, LanguageSelect, panel, ServiceNotice, useConsent } from "./parts";
+import { CopyButton, DownloadButton, LanguageSelect, panel, useConsent } from "./parts";
 import { isTooLong, TextInput } from "./TextInput";
 
 const EXAMPLE = "Good morning! I have a reservation for two nights under the name Garcia. Our flight was delayed, so we will arrive around 11 p.m. Could you please keep the room for us?\n\nIs breakfast included, and how far is the hotel from the train station?";
@@ -88,12 +88,8 @@ export function TranslateTool() {
         </section>
       </div>
       <ProcessingStatus state={state} onCancel={clear} />
-      <div className="grid gap-5 rounded-card border border-line bg-surface p-5 md:grid-cols-[auto_minmax(0,1fr)] md:items-center md:gap-8">
-        <Button size="lg" className="w-full md:w-56" disabled={working || !text.trim() || isTooLong(text, LIMITS.translateCharacters)} onClick={() => guard(start)}>Translate</Button>
-        <div className="space-y-3 [&>div]:border-0 [&>div]:pt-0">
-          <div><ServiceNotice />{dialog}</div>
-        </div>
-      </div>
+      <Button size="lg" className="w-full md:w-56" disabled={working || !text.trim() || isTooLong(text, LIMITS.translateCharacters)} onClick={() => guard(start)}>Translate</Button>
+      {dialog}
     </div>
   );
 }

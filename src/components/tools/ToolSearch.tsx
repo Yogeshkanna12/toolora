@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { getTool } from "@/config/tools";
 import { searchTools } from "@/lib/search";
-import { PlannedCard, ToolCard } from "./ToolCard";
+import { ToolCard } from "./ToolCard";
 
 const examples = ["JPG to PDF", "Compress my PDF", "Convert Word document", "Reduce image size"];
 
@@ -30,7 +30,7 @@ export function ToolSearch({ children }: { children: ReactNode }) {
         role="search"
         onSubmit={(event) => {
           event.preventDefault();
-          const first = results.find((item) => item.href);
+          const first = results.at(0);
           if (first?.href) router.push(first.href);
         }}
       >
@@ -99,7 +99,7 @@ export function ToolSearch({ children }: { children: ReactNode }) {
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {results.map((result) => (
               <li key={result.key}>
-                {result.toolId ? <ToolCard tool={getTool(result.toolId)} /> : <PlannedCard {...result} />}
+                <ToolCard tool={getTool(result.toolId)} />
               </li>
             ))}
           </ul>

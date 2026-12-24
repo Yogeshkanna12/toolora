@@ -7,7 +7,7 @@ import { ResultHeading } from "@/components/tools/ResultHeading";
 import { ToolWorkspace } from "@/components/tools/ToolWorkspace";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { askJson } from "@/features/assistant/client";
-import { Caution, CopyButton, DownloadButton, field, panel, RichText, ServiceNotice, useConsent } from "@/features/assistant/components/parts";
+import { Caution, CopyButton, DownloadButton, field, panel, RichText, useConsent } from "@/features/assistant/components/parts";
 import { cn } from "@/lib/cn";
 import { useTask } from "@/lib/use-task";
 import { findClaims } from "../product";
@@ -101,6 +101,7 @@ export function ProductTool() {
       }
       settings={
         <>
+          {dialog}
           <label htmlFor={toneId} className="block">
             <span className="mb-2.5 block text-sm font-medium">Tone</span>
             <select id={toneId} value={tone} disabled={working} onChange={(event) => { setTone(event.target.value as Tone); clear(); }} className={cn(field, "min-h-11 py-2")}>
@@ -109,7 +110,6 @@ export function ProductTool() {
           </label>
           <Button size="lg" className="w-full" disabled={working || !input.name.trim() || !input.features.trim()} onClick={() => guard(() => start(0))}>{version ? "Start again" : "Write descriptions"}</Button>
           <Small>The more facts you give, the better the text. The AI is told not to add any.</Small>
-          <div><ServiceNotice />{dialog}</div>
         </>
       }
     />

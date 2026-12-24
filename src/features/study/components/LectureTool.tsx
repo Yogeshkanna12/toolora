@@ -8,7 +8,7 @@ import { ResultHeading } from "@/components/tools/ResultHeading";
 import { ToolWorkspace } from "@/components/tools/ToolWorkspace";
 import { Button } from "@/components/ui/Button";
 import { OptionGroup } from "@/components/ui/OptionGroup";
-import { Caution, panel, RichText, ServiceNotice, useConsent } from "@/features/assistant/components/parts";
+import { Caution, panel, RichText, useConsent } from "@/features/assistant/components/parts";
 import { isTooLong, TextInput } from "@/features/assistant/components/TextInput";
 import { LIMITS } from "@/lib/constants";
 import { formatSize } from "@/lib/format-size";
@@ -113,11 +113,11 @@ export function LectureTool() {
       }
       settings={
         <>
+          {dialog}
           <OptionGroup<"text" | "recording"> legend="What do you have?" value={source} disabled={working} onChange={(next) => { setSource(next); choose(null); }} options={[{ value: "text", label: "Text or file" }, { value: "recording", label: "Recording" }]} />
           <OptionGroup<"full" | "brief"> legend="Notes" layout="rows" value={detail} disabled={working} onChange={(next) => { setDetail(next); clear(); }} options={[{ value: "full", label: "Full", hint: "Every topic in detail" }, { value: "brief", label: "Short", hint: "For quick revision" }]} />
           <Button size="lg" className="w-full" disabled={working || !ready} onClick={() => guard(start, recording ? "audio" : "text")}>Create notes</Button>
           <Small>The notes only use what the lecture says. Anything it leaves out will be missing here too.</Small>
-          <div><ServiceNotice what={source === "recording" ? "audio" : "text"} />{dialog}</div>
         </>
       }
     />

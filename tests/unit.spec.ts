@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { tools } from "../src/config/tools";
 import { layoutImage } from "../src/features/pdf/converters/jpg-to-pdf";
 import { undoPngPredictor } from "../src/features/pdf/compression/streams";
 import { parseFontName } from "../src/features/pdf/pdf-to-word/read";
@@ -35,7 +34,6 @@ test("search understands names, tasks and categories", () => {
   expect(first("captions for video")).toBe("Subtitle Generator");
   expect(first("summarize a lecture")).toBe("Video Summarizer");
   expect(first("cut pauses")).toBe("Silence Remover");
-  expect(first("Calculate attendance")).toBe("Attendance Calculator");
   expect(first("Convert Word document")).toBe("Word to PDF");
   expect(first("combine pdf files")).toBe("Merge & Split PDF");
   expect(first("summarize text")).toBe("AI Text Summarizer");
@@ -46,11 +44,6 @@ test("search understands names, tasks and categories", () => {
   expect(searchTools("photos").length).toBeGreaterThan(1);
   expect(searchTools("zzzz")).toEqual([]);
   expect(searchTools("  ")).toEqual([]);
-});
-
-test("planned tools are never links", () => {
-  const live = new Set(tools.map((tool) => tool.name));
-  for (const result of searchTools("calculator image audio".split(" ")[1])) expect(Boolean(result.href)).toBe(live.has(result.name));
 });
 
 test("page ranges parse, reject and format", () => {

@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata({
   title: "About",
-  description: `Why ${siteConfig.name} is free, how it handles your files and what is planned next.`,
+  description: `Why ${siteConfig.name} is free, how it handles your files and how it grew.`,
   path: "/about",
 });
 
@@ -36,9 +36,9 @@ const sections = [
     ],
   },
   {
-    title: "What comes next",
+    title: "How it grew",
     body: [
-      "PDF and image tools came first, followed by AI tools for photos, videos, text, study and work. Calculation and audio tools are planned. They will stay marked as coming soon until they actually work.",
+      "PDF and image tools came first, followed by AI tools for photos, videos, text, study and work.",
       "The AI photo and video tools use openly available models that run in your browser. Any tool that needs a server explains what is sent and where, and asks for your permission first.",
     ],
   },

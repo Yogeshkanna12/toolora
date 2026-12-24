@@ -1,4 +1,4 @@
-import { categories, getCategory, type CategoryId } from "@/config/categories";
+import { getCategory, type CategoryId } from "@/config/categories";
 import { tools } from "@/config/tools";
 
 export interface SearchResult {
@@ -7,9 +7,8 @@ export interface SearchResult {
   description: string;
   category: CategoryId;
   categoryName: string;
-  /** Missing for planned tools, which cannot be opened yet. */
-  href?: string;
-  toolId?: (typeof tools)[number]["id"];
+  href: string;
+  toolId: (typeof tools)[number]["id"];
 }
 
 interface IndexEntry extends SearchResult {
@@ -33,8 +32,7 @@ const SYNONYMS: Record<string, string> = {
   optimize: "compress", optimise: "compress", compression: "compress",
   join: "merge", combine: "merge", merger: "merge", merging: "merge",
   separate: "split", divide: "split", extract: "split", splitter: "split",
-  calculator: "calculate", calculation: "calculate", calculations: "calculate",
-  maths: "math", mathematics: "math", cv: "resume", converter: "convert", conversion: "convert",
+  converter: "convert", conversion: "convert",
   bg: "background", backgrounds: "background", erase: "remove", eraser: "remove", delete: "remove", remover: "remove", removal: "remove", removing: "remove",
   captions: "subtitle", caption: "subtitle", subtitles: "subtitle", videos: "video", clips: "clip", highlights: "highlight",
   enlarge: "upscale", bigger: "upscale", upscaler: "upscale", upscaling: "upscale", improve: "enhance", enhancer: "enhance", enhancement: "enhance",
@@ -51,35 +49,21 @@ function tokenize(text: string): string[] {
     .map((word) => SYNONYMS[word] ?? word);
 }
 
-const index: IndexEntry[] = [
-  ...tools.map((tool) => {
-    const category = getCategory(tool.category);
-    return {
-      key: tool.id,
-      name: tool.name,
-      description: tool.description,
-      category: tool.category,
-      categoryName: category.name,
-      href: tool.href,
-      toolId: tool.id,
-      nameWords: tokenize(tool.name),
-      otherWords: tokenize([tool.description, category.name, ...tool.keywords].join(" ")),
-      phrases: tool.keywords.map((keyword) => tokenize(keyword).join(" ")),
-    };
-  }),
-  ...categories.flatMap((category) =>
-    category.planned.map((planned) => ({
-      key: `${category.id}-${planned.name}`,
-      name: planned.name,
-      description: planned.description,
-      category: category.id,
-      categoryName: category.name,
-      nameWords: tokenize(planned.name),
-      otherWords: tokenize([planned.description, category.name, ...planned.keywords].join(" ")),
-      phrases: [],
-    })),
-  ),
-];
+const index: IndexEntry[] = tools.map((tool) => {
+  const category = getCategory(tool.category);
+  return {
+    key: tool.id,
+    name: tool.name,
+    description: tool.description,
+    category: tool.category,
+    categoryName: category.name,
+    href: tool.href,
+    toolId: tool.id,
+    nameWords: tokenize(tool.name),
+    otherWords: tokenize([tool.description, category.name, ...tool.keywords].join(" ")),
+    phrases: tool.keywords.map((keyword) => tokenize(keyword).join(" ")),
+  };
+});
 
 function scoreTerm(term: string, entry: IndexEntry): number {
   if (entry.nameWords.includes(term)) return 10;
@@ -104,7 +88,6 @@ export function searchTools(query: string): SearchResult[] {
     // "jpg to pdf" and "pdf to jpg" share every word, so order has to count.
     if (entry.nameWords.join(" ").startsWith(phrase)) score += 20;
     else if (all.length > 1 && entry.phrases.includes(phrase)) score += 15;
-    if (entry.href) score += 1;
     return { entry, score, matched };
   });
 
