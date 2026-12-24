@@ -19,14 +19,14 @@ export type AssistantRequest =
   | StudyRequest;
 
 /** One JSON object per line. An answer without `end` or `error` was broken off. */
-export type AssistantEvent = { text: string } | { end: "complete" | "cut" } | { error: string; retryAfter?: number };
+export type AssistantEvent = { text: string } | { end: "complete" | "cut" } | { error: string; retryAfter?: number; /** The answer could not be read, so another try can help. */ unusable?: true };
 
 /**
  * Most the server accepts in one request, in estimated tokens. Every token takes
  * something from the free amount of the day, and answers have to be finished within two minutes.
  */
 export const REQUEST_TOKENS = { summarise: 8000, actions: 8000, write: 2000, translate: 2000, proofread: 2000, explain: 3000,
-  lecture: 11_000, diagram: 3000, "viva-questions": 7000, "viva-feedback": 2500, "viva-summary": 5000, slides: 8000, product: 2500,
+  lecture: 11_000, diagram: 3000, "viva-questions": 7000, "viva-feedback": 2500, "viva-summary": 5000, slides: 8000, "slide-details": 9000, product: 2500,
 } as const satisfies Record<AssistantRequest["kind"], number>;
 
 /** A careful guess. Chinese and Japanese need about one token per character, English one per four. */

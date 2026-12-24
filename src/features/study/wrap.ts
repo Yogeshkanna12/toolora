@@ -8,6 +8,8 @@ export type Measure = (text: string, size: number, bold: boolean, font: string) 
 
 export const SANS = "Arial, Helvetica, sans-serif";
 export const SERIF = "Georgia, 'Times New Roman', serif";
+/** Every letter is as wide as in the PowerPoint file, which uses Courier New. */
+export const MONO = "'Courier New', 'Liberation Mono', monospace";
 
 let context: CanvasRenderingContext2D | null = null;
 export const measure: Measure = (text, size, bold, font) => {

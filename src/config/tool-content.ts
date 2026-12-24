@@ -380,8 +380,8 @@ export const toolContent: Record<ToolId, ToolContent> = {
     intro:
       "Go from a document or a topic to clear slides with speaker notes. Edit everything here, then download a PowerPoint file.",
     steps: [
-      { title: "Add content or a topic", body: "Paste text, or open a TXT, DOCX, PDF or Markdown file. Add wishes, such as who will listen." },
-      { title: "Choose the size", body: "Between 4 and 15 slides, in one of three designs." },
+      { title: "Add content or a topic", body: "Paste text, or open a TXT, DOCX, PDF or Markdown file. Or just say what you need, such as 10 simple Python examples." },
+      { title: "Choose the size", body: "Between 4 and 20 slides, in one of three designs. A number in your request is used by itself." },
       { title: "Create and edit", body: "Your text is sent to Cloudflare, which runs the AI. Change words, order and notes in the preview." },
       { title: "Download PowerPoint", body: "The file is made on your device. Its text stays editable in PowerPoint." },
     ],

@@ -29,15 +29,28 @@ export interface VivaFeedback {
   suggested: string;
 }
 
+export interface SlideCode {
+  /** Such as "Python". */
+  language: string;
+  text: string;
+  /** What the code prints. Can be empty. */
+  output: string;
+}
 export interface Slide {
   title: string;
+  /** With code, the first point says what it does and the others how it works. */
   points: { head?: string; text: string }[];
+  code?: SlideCode;
   notes: string;
 }
 export interface Deck {
   title: string;
   subtitle: string;
   slides: Slide[];
+}
+/** `todo` marks a slide that still has to be written: what its code should show, or "" when the AI left it out. */
+export interface DraftDeck extends Deck {
+  slides: (Slide & { todo?: string })[];
 }
 
 export const TONES = { professional: "Professional", friendly: "Friendly", persuasive: "Persuasive", luxury: "Elegant", playful: "Playful", simple: "Plain and simple" } as const;
@@ -64,15 +77,16 @@ export type StudyRequest =
   | { kind: "viva-feedback"; subject: string; topic: string; level: VivaLevel; question: string; expects: string[]; answer: string }
   | { kind: "viva-summary"; subject: string; topic: string; level: VivaLevel; rounds: { question: string; rating: Rating; missing: string[] }[] }
   | { kind: "slides"; topic: string; text: string; instructions: string; count: number }
+  | { kind: "slide-details"; topic: string; text: string; instructions: string; title: string; outline: string[]; wanted: { number: number; plan: string }[] }
   | ({ kind: "product"; tone: Tone; variation: number } & ProductInput);
 
 /** Most characters in each field. */
 export const FIELD = {
   subject: 120, topic: 300, project: 4000, material: 12_000, answer: 3000, description: 4000, change: 500, instructions: 600,
-  lecture: 40_000, slides: 24_000, productName: 150, productShort: 300, productLong: 3000,
+  lecture: 40_000, slides: 24_000, slidesTopic: 1500, code: 2500, productName: 150, productShort: 300, productLong: 3000,
 } as const;
 
-export const SLIDES = { min: 4, max: 15 } as const;
+export const SLIDES = { min: 4, max: 20 } as const;
 export const NODES_MAX = 30;
 
 /** Files go to the server in pieces that fit the request limit of common hosts, 4.5 MB. */

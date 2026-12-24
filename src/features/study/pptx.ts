@@ -23,6 +23,14 @@ export async function toPptx(slides: LaidOut[], themeId: ThemeId, title: string)
         slide.addShape("rect", { ...place, h: inch(part.height), fill: { color: theme[part.fill] }, line: { color: theme[part.fill], width: 0 } });
         continue;
       }
+      if (part.kind === "code") {
+        // Real spaces, so that code copied out of the presentation still runs.
+        const runs = part.lines.flatMap((line, i) => (line.length ? line : [{ text: "", colour: "codeText" as const }]).map((run, j, all) => ({
+          text: run.text, options: { color: theme[run.colour], breakLine: j === all.length - 1 && i < part.lines.length - 1 },
+        })));
+        slide.addText(runs, { ...place, h: inch(part.height + 4), margin: 0, valign: "top", align: "left", fontFace: "Courier New", bold: true, fontSize: part.size, lineSpacingMultiple: SPACING / 1.2, wrap: false });
+        continue;
+      }
       const runs = part.paragraphs.flatMap(({ runs }, i) => runs.map((run, j) => ({
         text: run.text,
         options: {
