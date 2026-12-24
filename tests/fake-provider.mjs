@@ -1,7 +1,8 @@
 // Stands in for the AI provider during tests, so they need no key, cost nothing and give the same result every time.
 // It says nothing about how good the real answers are. For that, see "Check the real AI" in the README.
 import { createServer } from "node:http";
-import { createServer as createMailServer } from "node:net";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { details, plan } from "./python-slides.mjs";
 
 const port = Number(process.env.FAKE_PROVIDER_PORT ?? 3199);
@@ -13,51 +14,21 @@ let stopped = 0;
 /** Every email the feedback form tried to send. */
 const emails = [];
 
-/** Just enough of a mail server for nodemailer: one login, one message, and the refusals that Gmail gives. */
-const plain = (part) => {
-  const [head, ...rest] = part.split("\r\n\r\n");
-  const body = rest.join("\r\n\r\n");
-  const bytes = /encoding: base64/i.test(head) ? Buffer.from(body, "base64") : Buffer.from(body.replace(/=\r\n/g, "").replace(/=([0-9A-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16))), "latin1");
-  return bytes.toString("utf8").replace(/\r\n/g, "\n");
-};
-createMailServer((socket) => {
-  const say = (line) => socket.write(`${line}\r\n`);
-  let buffer = "", reading = false, mail = { to: [] };
-  socket.on("error", () => {});
-  socket.on("data", async (chunk) => {
-    buffer += chunk.toString("latin1");
-    for (let end; (end = buffer.indexOf(reading ? "\r\n.\r\n" : "\r\n")) >= 0;) {
-      const line = buffer.slice(0, end);
-      buffer = buffer.slice(end + (reading ? 5 : 2));
-      if (reading) {
-        reading = false;
-        const [head, ...rest] = line.replace(/\r\n\.\./g, "\r\n.").split("\r\n\r\n");
-        const mark = head.match(/boundary="?([^";\r]+)/)[1];
-        mail.head = head.replace(/\r\n\s+/g, " ");
-        mail.text = plain(rest.join("\r\n\r\n").split(`--${mark}`)[1].trimStart());
-        emails.push(mail);
-        if (mail.text.includes("TEST-SLOW")) await wait(1500);
-        say(mail.text.includes("TEST-DOWN") ? `554 5.0.0 secret detail about ${mail.to}` : mail.text.includes("TEST-LIMIT") ? `550 5.4.5 Daily user sending limit exceeded ${mail.to}` : "250 2.0.0 OK");
-        mail = { login: mail.login, to: [] };
-      } else if (/^EHLO/i.test(line)) say("250-localhost\r\n250 AUTH PLAIN");
-      else if (/^AUTH PLAIN /i.test(line)) {
-        mail.login = Buffer.from(line.slice(11), "base64").toString().split("\0").slice(1);
-        say(mail.login[1] === "wrong" ? `535 5.7.8 Username and Password not accepted ${mail.login[0]}` : mail.login[1] === "normal" ? "534 5.7.9 Application-specific password required" : "235 2.7.0 Accepted");
-      } else if (/^RCPT TO:/i.test(line)) {
-        mail.to.push(line.match(/<(.*?)>/)[1]);
-        say(line.includes("refused@") ? "550 5.1.1 no such user" : "250 OK");
-      } else if (/^MAIL FROM:/i.test(line)) {
-        mail.from = line.match(/<(.*?)>/)[1];
-        say("250 OK");
-      } else if (/^DATA/i.test(line)) {
-        reading = true;
-        say("354 Go ahead");
-      } else if (/^QUIT/i.test(line)) socket.end("221 Bye\r\n");
-      else say("250 OK");
-    }
-  });
-  say("220 localhost ESMTP");
-}).listen(Number(process.env.FAKE_MAIL_PORT ?? 3198));
+/** Runs the real script. Only Google's services are stand-ins, and they refuse when a text asks for it. */
+const properties = { SECRET: "code-for-tests" };
+const script = runInNewContext(`${readFileSync("scripts/feedback-mailer.gs", "utf8").replace('RECIPIENT = ""', 'RECIPIENT = "owner-for-tests@example.com"')};({ doPost })`, {
+  PropertiesService: { getScriptProperties: () => ({ getProperty: (name) => properties[name] ?? null }) },
+  MailApp: {
+    getRemainingDailyQuota: () => 100,
+    sendEmail: (mail) => {
+      emails.push(mail);
+      if (mail.body.includes("TEST-DOWN")) throw new Error(`secret detail about ${mail.to}`);
+    },
+  },
+  ContentService: { MimeType: { JSON: "application/json" }, createTextOutput: (text) => ({ setMimeType: (type) => ({ text, type }) }) },
+});
+/** Google keeps the result at another address, and sends the caller there. */
+const results = [];
 /** How often a request came, for answers that are only wrong at first. */
 const seen = new Map();
 const times = (key) => seen.set(key, (seen.get(key) ?? 0) + 1).get(key);
@@ -133,6 +104,17 @@ createServer(async (request, response) => {
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
   if (request.method === "GET" && request.url === "/emails") return response.end(JSON.stringify(emails));
+  if (request.url === "/exec" && request.method === "POST") {
+    const contents = Buffer.concat(chunks).toString("utf8");
+    if (contents.includes("TEST-SLOW")) await wait(1500);
+    const place = `/result/${results.push(script.doPost({ postData: { contents } })) - 1}`;
+    return response.writeHead(302, { location: place }).end();
+  }
+  if (request.method === "GET" && request.url.startsWith("/result/")) {
+    const result = results[Number(request.url.slice(8))];
+    return response.writeHead(200, { "content-type": result.type }).end(result.text);
+  }
+  if (request.url === "/sign-in") return response.writeHead(200, { "content-type": "text/html" }).end("<title>Sign in</title>");
   const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
   const speech = request.url.includes("/run/");
   const content = speech ? body.audio : body.messages.at(-1).content;

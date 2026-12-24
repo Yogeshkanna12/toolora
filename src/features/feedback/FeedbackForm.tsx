@@ -134,7 +134,7 @@ export function FeedbackForm() {
           {sending ? "Sending…" : "Send feedback"}
         </Button>
         <p className="min-w-60 flex-1 text-sm leading-relaxed text-muted">
-          Your feedback and email address are used to respond to your submission and improve Toolsmith. Your details will not be displayed publicly. Gmail delivers your message to us.
+          Your feedback and email address are used to respond to your submission and improve Toolsmith. Your details will not be displayed publicly. Google delivers your message to us by email.
         </p>
       </div>
       <div role="status" className="empty:-mt-6">

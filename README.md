@@ -29,7 +29,7 @@ The photo and video tests run real models, so run those one at a time: `npx play
 Copy `.env.example` to `.env.local`. On a host such as Vercel, add the same names as environment variables.
 
 - `NEXT_PUBLIC_SITE_URL`: used for canonical links, the sitemap and share images.
-- `FEEDBACK_RECIPIENT_EMAIL`, `GMAIL_USER` and `GMAIL_APP_PASSWORD`: the feedback form at `/contact` emails each message to the first address, sent by the Gmail account. The password is an app password, made at https://myaccount.google.com/apppasswords, never the normal one. Without all three the form says that it could not send. Keep them out of git and never give them a `NEXT_PUBLIC_` name.
+- `FEEDBACK_SCRIPT_URL` and `FEEDBACK_SCRIPT_SECRET`: the feedback form at `/contact` hands each message to a Google Apps Script in your own account, which emails it to the address written in the script. The steps are at the top of `scripts/feedback-mailer.gs`. Without both settings the form says that it could not send. Keep them, and the address, out of git and never give them a `NEXT_PUBLIC_` name.
 - `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`: from the Cloudflare dashboard, under Workers AI, "Use REST API". Without them the AI text, education and productivity tools say they are not set up yet. Keep them out of git and never give them a `NEXT_PUBLIC_` name.
 - `CLOUDFLARE_AI_MODEL`: optional, `@cf/openai/gpt-oss-120b` by default. The handwriting and speech models are set in `providers/cloudflare.ts`.
 

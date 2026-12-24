@@ -1,16 +1,16 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { runInNewContext } from "node:vm";
 import { FEATURES, RATINGS, TYPES, checkFeedback, isEmail } from "../src/features/feedback/feedback";
 import { compose, deliver } from "../src/server/feedback/email";
 import { waitForFeedback } from "../src/server/feedback/limit";
 
 const OWNER = "owner-for-tests@example.com";
-const SENDER = "sender-for-tests@example.com";
 const SUCCESS = "Thank you for your feedback! Your response has been received successfully. We appreciate your help in improving Toolsmith.";
 const FAILURE = "Your feedback could not be submitted right now. Please try again later.";
 const good = { name: "Asha Rao", email: "asha@example.com", feature: "Mobile Experience", type: "", rating: 4, message: "Merging my PDF files was quick and easy." };
-const mails = async (mark: string) => ((await (await fetch(`http://localhost:${process.env.FAKE_PROVIDER_PORT ?? 3199}/emails`)).json()) as { login: string[]; from: string; to: string[]; head: string; text: string }[]).filter((mail) => mail.text.includes(mark));
+const mails = async (mark: string) => ((await (await fetch(`http://localhost:${process.env.FAKE_PROVIDER_PORT ?? 3199}/emails`)).json()) as Record<"to" | "name" | "replyTo" | "subject" | "body" | "htmlBody", string>[]).filter((mail) => mail.body.includes(mark));
 const address = () => `10.${200 + Math.floor(Math.random() * 50)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
 const unique = () => `mark-${Math.random().toString(36).slice(2)}`;
 
@@ -73,37 +73,72 @@ test.describe("rules", () => {
   });
 });
 
-test("without working settings nothing counts as delivered, and nothing private is logged", async () => {
+test("nothing counts as delivered without a confirmation, and the log says why without private details", async () => {
   const lines: string[] = [];
   const log = console.error;
-  const names = ["GMAIL_USER", "GMAIL_APP_PASSWORD", "FEEDBACK_RECIPIENT_EMAIL", "FEEDBACK_TEST_SMTP_PORT"] as const;
-  const configure = (user: string, password: string, recipient: string, port: number | string = process.env.FAKE_MAIL_PORT ?? 3198) => [user, password, recipient, String(port)].forEach((value, i) => { process.env[names[i]] = value; });
+  const configure = (url: string, secret: string) => Object.assign(process.env, { FEEDBACK_SCRIPT_URL: url, FEEDBACK_SCRIPT_SECRET: secret });
+  const provider = `http://localhost:${process.env.FAKE_PROVIDER_PORT ?? 3199}`;
   console.error = (...args) => void lines.push(args.join(" "));
   try {
-    for (const [user, password, recipient] of [["", "", ""], ["", "secret", OWNER], [SENDER, "", OWNER], [SENDER, "secret", ""], [SENDER, "secret", "not an address"], ["not an address", "secret", OWNER]]) {
-      configure(user, password, recipient, 9);
-      expect(await deliver(good)).toBe(false);
-    }
-    expect(new Set(lines)).toEqual(new Set(["feedback: email delivery is not set up"]));
-    for (const [password, recipient, message, expected, port] of [
-      ["secret", OWNER, good.message, "Gmail could not be reached", 9],
-      ["wrong", OWNER, good.message, "Gmail did not accept the address or the app password 535"],
-      ["normal", OWNER, good.message, "Gmail wants an app password, not the normal password 534"],
-      ["secret", "refused@example.com", good.message, "Gmail refused the sender or the recipient 550"],
-      ["secret", OWNER, "TEST-LIMIT in a longer text", "the daily sending limit of the Gmail account is used up 550"],
-      ["secret", OWNER, "TEST-DOWN in a longer text", "no known reason 554"],
-    ] as const) {
-      configure(SENDER, password, recipient, port);
+    for (const [url, secret, message, expected] of [
+      ["", "code-for-tests", good.message, "email delivery is not set up"],
+      [`${provider}/exec`, "", good.message, "email delivery is not set up"],
+      ["https://script.google.com/macros/s/abc/dev", "code-for-tests", good.message, "the address of the script is not a web app address ending in /exec"],
+      ["https://example.com/exec", "code-for-tests", good.message, "the address of the script is not a web app address ending in /exec"],
+      [`${provider}/exec`, "another-code", good.message, "the script does not accept the secret code"],
+      [`${provider}/exec`, "code-for-tests", "TEST-DOWN in a longer text", "Google did not send the email"],
+      [`${provider}/sign-in`, "code-for-tests", good.message, "the script showed a page instead of an answer: check that access is set to Anyone"],
+      ["http://localhost:9/exec", "code-for-tests", good.message, "the script could not be reached or did not answer in time"],
+    ]) {
+      configure(url, secret);
       expect(await deliver({ ...good, message }), expected).toBe(false);
       expect(lines.at(-1)).toBe(`feedback: email was not sent (${expected})`);
     }
-    configure(SENDER, "secret", OWNER);
+    configure(`${provider}/exec`, "code-for-tests");
     expect(await deliver(good)).toBe(true);
-    expect(lines.join()).not.toMatch(/secret|for-tests|example\.com|asha/i);
+    expect(lines.join()).not.toMatch(/for-tests|another-code|example\.com|localhost|asha/i);
   } finally {
     console.error = log;
-    for (const name of names) delete process.env[name];
+    delete process.env.FEEDBACK_SCRIPT_URL;
+    delete process.env.FEEDBACK_SCRIPT_SECRET;
   }
+});
+
+test("the script for Google sets itself up, and only writes to its own recipient", () => {
+  const source = readFileSync("scripts/feedback-mailer.gs", "utf8");
+  const start = (recipient: string, quota = 100) => {
+    const stored: Record<string, string> = {};
+    const sent: Record<string, string>[] = [];
+    const shown: string[] = [];
+    const script = runInNewContext(`${source.replace('RECIPIENT = ""', `RECIPIENT = "${recipient}"`)};({ setup, doPost })`, {
+      PropertiesService: { getScriptProperties: () => ({ getProperty: (name: string) => stored[name] ?? null, setProperty: (name: string, value: string) => { stored[name] = value; } }) },
+      Utilities: { getUuid: () => crypto.randomUUID() },
+      MailApp: { getRemainingDailyQuota: () => quota, sendEmail: (mail: Record<string, string>) => sent.push(mail) },
+      ContentService: { MimeType: { JSON: "json" }, createTextOutput: (text: string) => ({ setMimeType: () => text }) },
+      console: { log: (text: string) => shown.push(text) },
+    }) as { setup: () => void; doPost: (event: unknown) => string };
+    return { ...script, stored, sent, shown, post: (mail: unknown) => JSON.parse(script.doPost({ postData: { contents: typeof mail === "string" ? mail : JSON.stringify(mail) } })) };
+  };
+  expect(source).toContain('RECIPIENT = ""');
+  expect(() => start("").setup()).toThrow(/between the quotes/);
+  const script = start(OWNER);
+  expect(script.post({ secret: "" })).toEqual({ ok: false, reason: "setup" });
+  expect(script.post({ secret: null })).toEqual({ ok: false, reason: "setup" });
+  script.setup();
+  const secret = script.stored.SECRET;
+  expect(secret).toMatch(/^[0-9a-f]{64}$/);
+  expect(script.shown.join()).toContain(secret);
+  script.setup();
+  expect(script.stored.SECRET).toBe(secret);
+  script.sent.length = 0;
+  for (const wrong of [{}, { secret: "wrong" }, { secret: null }]) expect(script.post(wrong)).toEqual({ ok: false, reason: "secret" });
+  expect(script.post("{")).toEqual({ ok: false, reason: "failed" });
+  expect(script.sent).toEqual([]);
+  expect(script.post({ secret, to: "thief@example.com", replyTo: good.email, subject: "S", text: "T", html: "<p>T</p>" })).toEqual({ ok: true });
+  expect(script.sent).toEqual([{ to: OWNER, name: "Toolsmith", replyTo: good.email, subject: "S", body: "T", htmlBody: "<p>T</p>" }]);
+  const empty = start(OWNER, 0);
+  empty.setup();
+  expect(empty.post({ secret: empty.stored.SECRET })).toEqual({ ok: false, reason: "quota" });
 });
 
 test("the page replaces the contact page", async ({ page }) => {
@@ -187,17 +222,16 @@ test("feedback is delivered once, to the owner only, and the owner stays unknown
   await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
   const sent = await mails(mark);
   expect(sent).toHaveLength(1);
-  expect(sent[0]).toMatchObject({ login: [SENDER, "abcdefghijklmnop"], from: SENDER, to: [OWNER] });
-  for (const line of [`From: Toolsmith <${SENDER}>`, `To: ${OWNER}`, `Reply-To: ${good.email}`]) expect(sent[0].head).toContain(line);
-  expect(sent[0].text).toContain(`Name: ${good.name}\n`);
-  expect(sent[0].text).toContain("नमस्ते 👋");
+  expect(sent[0]).toMatchObject({ to: OWNER, name: "Toolsmith", replyTo: good.email, subject: "New Toolsmith Customer Feedback — 4/5" });
+  expect(sent[0].body).toContain(`Name: ${good.name}\n`);
+  for (const part of [sent[0].body, sent[0].htmlBody]) expect(part).toContain("नमस्ते 👋");
   expect(seen).toContain(mark);
-  expect(seen).not.toMatch(/owner-for-tests|sender-for-tests|abcd ?efgh|smtp\.gmail/);
+  expect(seen).not.toMatch(/for-tests|script\.google|localhost:3199/);
 });
 
 test("after a failure the entries stay", async ({ page }) => {
   await page.goto("/contact");
-  for (const code of ["TEST-DOWN", "TEST-LIMIT"]) {
+  for (const code of ["TEST-DOWN", "TEST-DOWN again"]) {
     const message = `${code} this will not arrive at all`;
     await fill(page, message);
     await send(page).click();
@@ -232,7 +266,7 @@ test("the endpoint protects itself", async ({ request, baseURL }) => {
   const accepted = await post({ ...good, message: `${other} please send this elsewhere`, to: "thief@example.com", recipient: "thief@example.com", FEEDBACK_RECIPIENT_EMAIL: "thief@example.com", from: "thief@example.com", bcc: "thief@example.com" });
   expect(await accepted.json()).toEqual({ ok: true });
   const [mail] = await mails(other);
-  expect(mail.to).toEqual([OWNER]);
+  expect(mail.to).toBe(OWNER);
   expect(JSON.stringify(mail)).not.toContain("thief");
 
   const down = await post({ ...good, message: "TEST-DOWN with details inside" });
@@ -249,5 +283,5 @@ test("the endpoint protects itself", async ({ request, baseURL }) => {
 test("the browser files know nothing about the delivery", () => {
   const files = readdirSync(".next/static", { recursive: true, withFileTypes: true }).filter((file) => file.isFile() && /\.(js|css|json|html)$/.test(file.name));
   expect(files.length).toBeGreaterThan(10);
-  for (const file of files) expect(readFileSync(join(file.parentPath, file.name), "utf8"), file.name).not.toMatch(/FEEDBACK_|GMAIL_|smtp\.gmail|nodemailer|for-tests|@gmail\.com/);
+  for (const file of files) expect(readFileSync(join(file.parentPath, file.name), "utf8"), file.name).not.toMatch(/FEEDBACK_|script\.google|for-tests|@gmail\.com/);
 });

@@ -1,29 +1,23 @@
-import { createTransport } from "nodemailer";
 import { siteConfig } from "@/config/site";
-import { RATINGS, isEmail, type Feedback } from "@/features/feedback/feedback";
+import { RATINGS, type Feedback } from "@/features/feedback/feedback";
 
-/** Sends feedback through a Gmail account. Server only: the addresses and the password never leave this file. */
+/**
+ * Hands feedback to the owner's own Google Apps Script, scripts/feedback-mailer.gs, which emails it.
+ * Server only: the address of the script and the secret code never leave this file. The recipient is only known to the script.
+ */
 
-function settings() {
-  const user = process.env.GMAIL_USER?.trim();
-  // Google shows the app password in four groups. The spaces are not part of it.
-  const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
-  const recipient = process.env.FEEDBACK_RECIPIENT_EMAIL?.trim();
-  return user && pass && recipient && isEmail(user) && isEmail(recipient) ? { user, pass, recipient } : null;
-}
+/** A script can take a few seconds to wake up. The form itself waits 20 seconds. */
+const TIMEOUT = 16_000;
+/** The address ending in /dev only works for the owner. Tests use a script on this computer. */
+const SCRIPT_URL = /^(https:\/\/script\.google\.com\/(a\/)?macros\/[\w./-]+\/exec|http:\/\/localhost:\d+\/[\w/-]*)$/;
 
-/** Why it failed, for the logs, in words of our own. Gmail's answer is never logged, because it can hold addresses. */
-function reasonOf(error: unknown): string {
-  const { code, responseCode, response } = (typeof error === "object" && error !== null ? error : {}) as { code?: unknown; responseCode?: unknown; response?: unknown };
-  const status = typeof responseCode === "number" ? ` ${responseCode}` : "";
-  const text = typeof response === "string" ? response : "";
-  if (/5\.4\.5|sending (limit|quota)/i.test(text)) return `the daily sending limit of the Gmail account is used up${status}`;
-  if (/5\.7\.9|application-specific/i.test(text)) return `Gmail wants an app password, not the normal password${status}`;
-  if (code === "EAUTH") return `Gmail did not accept the address or the app password${status}`;
-  if (code === "EENVELOPE") return `Gmail refused the sender or the recipient${status}`;
-  if (["ETIMEDOUT", "ECONNECTION", "ECONNREFUSED", "ESOCKET", "EDNS", "ETLS"].includes(String(code))) return "Gmail could not be reached";
-  return `no known reason${status}`;
-}
+/** What the script answers when it did not send, in words for the logs. */
+const REASONS: Record<string, string> = {
+  setup: "the script has no address or secret code yet: run setup in it",
+  secret: "the script does not accept the secret code",
+  quota: "the daily sending limit of the Google account is used up",
+  failed: "Google did not send the email",
+};
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 
@@ -46,32 +40,27 @@ export function compose(feedback: Feedback, now = new Date()) {
   };
 }
 
-/** True only when Gmail has confirmed that it accepted the message for the recipient. */
+/** True only when the script has confirmed that Google took the message. */
 export async function deliver(feedback: Feedback): Promise<boolean> {
-  const config = settings();
-  if (!config) {
-    console.error("feedback: email delivery is not set up");
+  const failed = (reason: string) => {
+    console.error(`feedback: email was not sent (${reason})`);
     return false;
-  }
-  // The other address is for the tests only. Gmail is always reached over an encrypted connection.
-  const testPort = Number(process.env.FEEDBACK_TEST_SMTP_PORT);
-  const transport = createTransport({
-    ...(testPort ? { host: "localhost", port: testPort, secure: false, ignoreTLS: true } : { host: "smtp.gmail.com", port: 465, secure: true }),
-    auth: { user: config.user, pass: config.pass },
-    connectionTimeout: 5000,
-    greetingTimeout: 5000,
-    socketTimeout: 8000,
-    disableFileAccess: true,
-    disableUrlAccess: true,
-  });
+  };
+  const url = process.env.FEEDBACK_SCRIPT_URL?.trim();
+  const secret = process.env.FEEDBACK_SCRIPT_SECRET?.trim();
+  if (!url || !secret) return failed("email delivery is not set up");
+  if (!SCRIPT_URL.test(url)) return failed("the address of the script is not a web app address ending in /exec");
+  let answer: unknown;
   try {
-    const { accepted } = await transport.sendMail({ from: { name: siteConfig.name, address: config.user }, to: config.recipient, replyTo: feedback.email, ...compose(feedback) });
-    if (accepted.length === 1) return true;
-    console.error("feedback: Gmail did not confirm the message");
-  } catch (error) {
-    console.error(`feedback: email was not sent (${reasonOf(error)})`);
-  } finally {
-    transport.close();
+    // Google answers with a redirect to the result. Following it does not send the message, or the secret code, again.
+    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ secret, replyTo: feedback.email, ...compose(feedback) }), signal: AbortSignal.timeout(TIMEOUT) });
+    if (!response.ok) return failed(`the script answered ${response.status}`);
+    // Without public access, Google shows its sign-in page instead.
+    if (!response.headers.get("content-type")?.includes("json")) return failed("the script showed a page instead of an answer: check that access is set to Anyone");
+    answer = await response.json();
+  } catch {
+    return failed("the script could not be reached or did not answer in time");
   }
-  return false;
+  const { ok, reason } = (typeof answer === "object" && answer !== null ? answer : {}) as { ok?: unknown; reason?: unknown };
+  return ok === true || failed((typeof reason === "string" && Object.hasOwn(REASONS, reason) && REASONS[reason]) || "the script gave no known reason");
 }
