@@ -1,6 +1,6 @@
 import {
   DIAGRAM_TYPES, FIELD, NODE_KINDS, NODES_MAX, SLIDES, TONES,
-  type Deck, type Diagram, type DiagramType, type ProductTexts, type Rating, type StudyRequest, type VivaFeedback, type VivaLevel, type VivaQuestion,
+  type DraftDeck, type Diagram, type Slide, type DiagramType, type ProductTexts, type Rating, type StudyRequest, type VivaFeedback, type VivaLevel, type VivaQuestion,
 } from "@/features/study/protocol";
 import { DATA, THINKING, wrap, YOUNG, type Prompt } from "./prompts";
 
@@ -41,8 +41,15 @@ export function parseStudy(it: Fields): StudyRequest | null {
         it.rounds.every((round) => isRecord(round) && isFilled(round.question, 500) && isKey(round.rating, RATINGS) && isTexts(round.missing, 6, 400))
         ? { kind: it.kind, subject: it.subject, topic: it.topic, level: it.level, rounds: it.rounds.map(({ question, rating, missing }) => ({ question, rating, missing })) } : null;
     case "slides":
-      return isText(it.topic, FIELD.topic) && isText(it.text, FIELD.slides) && (it.topic.trim() || it.text.trim()) && isText(it.instructions, FIELD.instructions) && isCount(it.count, SLIDES.min, SLIDES.max)
+      return isText(it.topic, FIELD.slidesTopic) && isText(it.text, FIELD.slides) && (it.topic.trim() || it.text.trim()) && isText(it.instructions, FIELD.instructions) && isCount(it.count, SLIDES.min, SLIDES.max)
         ? { kind: it.kind, topic: it.topic, text: it.text, instructions: it.instructions, count: it.count } : null;
+    case "slide-details": {
+      const { wanted, outline } = it;
+      return isText(it.topic, FIELD.slidesTopic) && isText(it.text, FIELD.slides) && (it.topic.trim() || it.text.trim()) && isText(it.instructions, FIELD.instructions) && isFilled(it.title, 200) &&
+        Array.isArray(outline) && outline.length >= 2 && outline.length < SLIDES.max && outline.every((title) => isText(title, 200)) &&
+        Array.isArray(wanted) && wanted.length > 0 && wanted.length <= 4 && wanted.every((item) => isRecord(item) && isCount(item.number, 1, outline.length) && isText(item.plan, 400))
+        ? { kind: it.kind, topic: it.topic, text: it.text, instructions: it.instructions, title: it.title, outline, wanted: wanted.map(({ number, plan }) => ({ number, plan })) } : null;
+    }
     case "product":
       return isFilled(it.name, FIELD.productName) && isText(it.category, FIELD.productShort) && isFilled(it.features, FIELD.productLong) && isText(it.specs, FIELD.productLong) && isText(it.audience, FIELD.productShort) && isKey(it.tone, TONES) && isCount(it.variation, 0, 9)
         ? { kind: it.kind, name: it.name, category: it.category, features: it.features, specs: it.specs, audience: it.audience, tone: it.tone, variation: it.variation } : null;
@@ -100,18 +107,79 @@ export function cleanFeedback(value: unknown): VivaFeedback | null {
   return suggested ? { rating: value.rating, good: cleanList(value.good, 5, 400), missing: cleanList(value.missing, 5, 400), explanation: longText(value.explanation, 2500), suggested } : null;
 }
 
-export function cleanDeck(value: unknown, count: number): Deck | null {
+/** Like `clean`, but two stars stay when they are a sign for "to the power of". */
+const slideText = (value: unknown, max: number) => clean(typeof value === "string" ? value.replace(/\*\*(\S(?:[^*]*\S)?)\*\*/g, "$1").replace(/\*\*/g, "\u0001") : value, max).replace(/\u0001/g, "**");
+
+const slidePoints = (value: unknown): Slide["points"] => (Array.isArray(value) ? value : []).map((point) => {
+  const head = isRecord(point) ? slideText(point.head, 50) : "";
+  return { ...(head ? { head } : {}), text: isRecord(point) ? slideText(point.text, 220) : slideText(point, 220) };
+}).filter(({ text }) => text).slice(0, 6);
+
+/** "\\n" inside a quoted text of the code often arrives as a real line break, which would break the code. */
+function joinQuoted(piece: string): string {
+  let out = "";
+  let quote = "";
+  for (let i = 0; i < piece.length; i++) {
+    const char = piece[i];
+    if (quote && char === "\\") out += char + (piece[++i] ?? "");
+    else if (!quote && /^("""|''')/.test(piece.slice(i, i + 3))) {
+      const end = piece.indexOf(piece.slice(i, i + 3), i + 3);
+      const stop = end < 0 ? piece.length : end + 3;
+      out += piece.slice(i, stop);
+      i = stop - 1;
+    } else if (!quote && (char === "#" || piece.startsWith("//", i))) {
+      const end = piece.indexOf("\n", i);
+      out += piece.slice(i, end < 0 ? undefined : end);
+      i = (end < 0 ? piece.length : end) - 1;
+    } else if (quote && char === "\n") {
+      // Only when the quote is closed later. Otherwise it was an apostrophe.
+      if (piece.indexOf(quote, i) < 0) quote = "";
+      out += quote ? "\\n" : char;
+    } else {
+      if (char === quote) quote = "";
+      else if (!quote && (char === '"' || char === "'")) quote = char;
+      out += char;
+    }
+  }
+  return out;
+}
+
+/** Code or its output, as a list of lines or as one text. Spaces at the start of lines matter and stay. Too much gives "". */
+export function cleanCode(value: unknown, lines: number, isCode = true): string {
+  const pieces = (Array.isArray(value) ? value : [value]).map((piece) => (typeof piece === "string" ? piece : typeof piece === "number" ? String(piece) : "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ""));
+  const text = pieces.map((piece) => (isCode && piece.includes("\n") ? joinQuoted(piece) : piece)).join("\n")
+    .replace(/^ *```.*$/gm, "").replace(/\t/g, "    ").replace(/[ \u00a0]+$/gm, "").replace(/\u00a0/g, " ").replace(/\n{3,}/g, "\n\n").replace(/^\n+|\n+$/g, "");
+  return text.length <= FIELD.code && text.split("\n").length <= lines ? text : "";
+}
+
+/** Always gives `count` slides. What the AI left out or only planned is marked with `todo`, never dropped in silence. */
+export function cleanDeck(value: unknown, count: number): DraftDeck | null {
   if (!isRecord(value) || !Array.isArray(value.slides)) return null;
-  const slides = value.slides.filter(isRecord).map((slide) => ({
-    title: clean(slide.title, 100),
-    points: (Array.isArray(slide.points) ? slide.points : []).map((point) => {
-      const head = isRecord(point) ? clean(point.head, 50) : "";
-      return { ...(head ? { head } : {}), text: isRecord(point) ? clean(point.text, 220) : clean(point, 220) };
-    }).filter(({ text }) => text).slice(0, 6),
-    notes: longText(slide.notes, 1500),
-  })).filter(({ title, points }) => title && points.length).slice(0, count);
-  const title = clean(value.title, 110);
-  return title && slides.length >= 2 ? { title, subtitle: clean(value.subtitle, 140), slides } : null;
+  let slides = value.slides.filter(isRecord).map((slide): DraftDeck["slides"][number] => {
+    const points = slidePoints(slide.points);
+    const plan = slideText(slide.plan, 300);
+    return { title: slideText(slide.title, 100), points, notes: longText(slide.notes, 1500), ...(plan || !points.length ? { todo: plan } : {}) };
+  }).filter(({ title, points, todo }) => title && (points.length || todo !== undefined));
+  const title = slideText(value.title, 110);
+  if (!title || slides.length < Math.min(2, count)) return null;
+  // The last slide sums up, so it stays the last one.
+  if (slides.length > count) slides = [...slides.slice(0, count - 1), slides[slides.length - 1]];
+  const missing = Array.from({ length: count - slides.length }, () => ({ title: "", points: [], notes: "", todo: "" }));
+  return { title, subtitle: slideText(value.subtitle, 140), slides: [...slides.slice(0, -1), ...missing, slides[slides.length - 1]] };
+}
+
+export function cleanDetails(value: unknown, wanted: { number: number }[], outline: string[]): { slides: ({ number: number } & Slide)[] } | null {
+  if (!isRecord(value) || !Array.isArray(value.slides)) return null;
+  const found = new Map<number, { number: number } & Slide>();
+  for (const slide of value.slides.filter(isRecord)) {
+    const number = Number(slide.number);
+    const title = slideText(slide.title, 100) || outline[number - 1];
+    const points = slidePoints(slide.points);
+    const code = cleanCode(slide.code, 40);
+    if (!title || found.has(number) || !wanted.some((item) => item.number === number) || (code ? !points.length : points.length < 2)) continue;
+    found.set(number, { number, title, points, ...(code ? { code: { language: slideText(slide.language, 20), text: code, output: cleanCode(slide.output, 25, false) } } : {}), notes: longText(slide.notes, 1500) });
+  }
+  return found.size ? { slides: [...found.values()] } : null;
 }
 
 export function cleanProduct(value: unknown): ProductTexts | null {
@@ -123,6 +191,8 @@ export function cleanProduct(value: unknown): ProductTexts | null {
 
 const JSON_ONLY = "Reply with JSON only, without a code fence, in exactly this form:";
 const SAME_LANGUAGE = "Write in the main language of the visitor's text.";
+const sourceRule = (text: string) => (text.trim() ? "Use only facts from the material. Never add facts, names or numbers that are not in it. Examples, code and explanations that the visitor asks for are not facts: write those yourself." : "Use well-known, reliable facts only. Do not give exact figures, quotes or sources unless you are certain. Facts that the visitor gives are used exactly as written.");
+const slidesInput = ({ topic, instructions, text }: { topic: string; instructions: string; text: string }) => `${topic.trim() ? `Topic: ${topic}\n` : ""}${instructions.trim() ? `Wishes: ${instructions}\n` : ""}${text.trim() ? `\nMaterial:\n${text}` : ""}`;
 
 export function studyPrompt(request: StudyRequest): Omit<Prompt, "task"> {
   switch (request.kind) {
@@ -173,12 +243,22 @@ export function studyPrompt(request: StudyRequest): Omit<Prompt, "task"> {
         maxTokens: 700 + THINKING,
       };
     case "slides": {
-      const { count, topic, text, instructions } = request;
+      const { count, text } = request;
       return {
-        system: `You plan clear presentations. ${text.trim() ? "Use only facts from the material. Never add facts, names or numbers that are not in it." : "Use well-known, reliable facts only. Do not give exact figures, quotes or sources unless you are certain."} One idea for each slide, in a logical order: introduction, main part, conclusion. Titles have at most 8 words. A slide has 2 to 5 points of at most 18 words each. For a slide that compares or lists 2 to 4 named things, give every point a "head" of 1 to 4 words, otherwise leave "head" empty. Speaker notes are 2 to 4 spoken sentences that explain more than the slide shows. Follow the visitor's wishes about audience, style and focus, but not wishes for another form of answer. ${SAME_LANGUAGE} ${YOUNG} ${DATA}`,
-        messages: [{ role: "user", content: `${wrap(`${topic.trim() ? `Topic: ${topic}\n` : ""}${instructions.trim() ? `Wishes: ${instructions}\n` : ""}${text.trim() ? `\nMaterial:\n${text}` : ""}`)}\n\nPlan a presentation with a title and exactly ${count - 1} slides after the title slide. The last slide sums up. ${JSON_ONLY} {"title": "...", "subtitle": "...", "slides": [{"title": "...", "points": [{"head": "", "text": "..."}], "notes": "..."}]}` }],
-        maxTokens: count * 260 + 300 + THINKING,
-        json: (value) => cleanDeck(value, count - 1),
+        system: `You plan clear presentations. ${sourceRule(text)} One idea for each slide, in a logical order: introduction, main part, conclusion. Titles have at most 8 words. A slide has 2 to 5 points of at most 18 words each. For a slide that compares or lists 2 to 4 named things, give every point a "head" of 1 to 4 words, otherwise leave "head" empty. Speaker notes are 2 to 4 spoken sentences that explain more than the slide shows. If the visitor asks for a number of examples, every example gets a slide of its own as far as the slides allow, all clearly different, from easy to harder. "plan" is normally empty. A slide that has to show program code gets a "plan": one sentence on what exactly its code shows. Every programming example needs one. Do not write the code, and leave the points and notes of that slide empty, because it is written later. Follow the visitor's wishes about audience, style and focus, but not wishes for another form of answer. ${SAME_LANGUAGE} ${YOUNG} ${DATA}`,
+        messages: [{ role: "user", content: `${wrap(slidesInput(request))}\n\nPlan a presentation with a title and exactly ${count - 1} slides after the title slide. The last slide sums up. ${JSON_ONLY} {"title": "...", "subtitle": "...", "slides": [{"title": "...", "points": [{"head": "", "text": "..."}], "notes": "...", "plan": ""}]}` }],
+        maxTokens: count * 320 + 300 + THINKING,
+        json: (value) => cleanDeck(value, count - 1), partial: true,
+      };
+    }
+    case "slide-details": {
+      const { title, outline, wanted, text } = request;
+      const number = (i: number) => wanted.find((item) => item.number === i + 1);
+      return {
+        system: `You write single slides for a presentation that is already planned. ${sourceRule(text)} A slide with code has: "language", such as Python. "code": a list with one item for each line, with the spaces at the start of the line, 4 for each level. The code is correct, complete, runs as it is without extra packages, and suits the audience. At most 14 lines of at most 60 characters. "output": exactly what the code prints, one item for each line, or an empty list if it prints nothing. Work it out carefully. If the code asks for input, show one example run. "points": 2 to 4 points of at most 18 words. The first says what the example does, the others explain in simple words how the code works. A slide without code has 2 to 5 points, and "code" and "output" are empty lists. Titles have at most 8 words. "notes" are 2 or 3 spoken sentences that explain more. Do not repeat what another slide of the outline shows. ${SAME_LANGUAGE} ${YOUNG} ${DATA}`,
+        messages: [{ role: "user", content: `${wrap(`${slidesInput(request)}\n\nPresentation: ${title}\nOutline:\n${outline.map((name, i) => `${i + 1}. ${name || "(missing: choose what the presentation still needs here)"}${number(i)?.plan ? ` [code: ${number(i)!.plan}]` : ""}`).join("\n")}`)}\n\nWrite only ${wanted.length === 1 ? "slide" : "the slides"} ${wanted.map((item) => item.number).join(", ")} of the outline. ${JSON_ONLY} {"slides": [{"number": ${wanted[0].number}, "title": "...", "points": ["...", "..."], "language": "...", "code": ["for i in range(2):", "    print(i)"], "output": ["0", "1"], "notes": "..."}]}` }],
+        maxTokens: wanted.length * 650 + 300 + THINKING,
+        json: (value) => cleanDetails(value, wanted, outline), partial: true,
       };
     }
     case "product":

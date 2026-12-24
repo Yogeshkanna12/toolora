@@ -1,6 +1,7 @@
 // Stands in for the AI provider during tests, so they need no key, cost nothing and give the same result every time.
 // It says nothing about how good the real answers are. For that, see "Check the real AI" in the README.
 import { createServer } from "node:http";
+import { details, plan } from "./python-slides.mjs";
 
 const port = Number(process.env.FAKE_PROVIDER_PORT ?? 3199);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -10,6 +11,9 @@ let last = null;
 let stopped = 0;
 /** Every email the feedback form tried to send. */
 const emails = [];
+/** How often a request came, for answers that are only wrong at first. */
+const seen = new Map();
+const times = (key) => seen.set(key, (seen.get(key) ?? 0) + 1).get(key);
 
 function answer({ messages }) {
   const system = messages[0].content;
@@ -37,6 +41,18 @@ function answer({ messages }) {
     return JSON.stringify({ rating, good: rating === "weak" ? [] : ["You named the main idea"], missing: rating === "strong" ? [] : ["The second point"], explanation: "A sensor measures something and gives a number.", suggested: "The device measures moisture and starts the pump." });
   }
   if (/You close a practice session/.test(system)) return "## Overall\nA good start.\n\n## What to revise\n- The second point";
+  if (/^You plan clear presentations/.test(system) && /Python/.test(text)) {
+    const count = Number(/exactly (\d+) slides/.exec(user)[1]);
+    if (/TEST-HICCUP/.test(text) && times(text) === 1) return '{"title": "Half" "slides": ';
+    // One slide too few, which has to be noticed.
+    return JSON.stringify(plan(/TEST-GAP/.test(text) ? count - 1 : count));
+  }
+  if (/^You write single slides/.test(system)) {
+    let numbers = /Write only (?:the )?slides? ([\d, ]+) of/.exec(user)[1].split(", ").map(Number);
+    if (/TEST-SKIP/.test(text) || (/TEST-ONCE/.test(text) && times(/TEST-ONCE \d+/.exec(text)[0]) === 1)) numbers = numbers.filter((number) => number !== 3);
+    // A needless backslash before a quote is not allowed in JSON, and usual in answers with code.
+    return "```json\n" + JSON.stringify(details(numbers)).replace("one idea", "\\'one\\' idea") + "\n```";
+  }
   if (/^You plan clear presentations/.test(system)) return JSON.stringify(deck(Number(/exactly (\d+) slides/.exec(user)[1]), text));
   if (/^You write product/.test(system)) return JSON.stringify({ short: /version 2/.test(user) ? "A second short text." : "A canvas backpack for every day.", standard: "The Harbor backpack holds 18 litres.", detailed: "First paragraph.\n\nSecond paragraph, with a lifetime warranty and 99 pockets.", highlights: ["18 litres", "Cotton canvas"], sellingPoints: ["The padded sleeve protects a laptop."] });
   return "unknown task";
@@ -87,6 +103,7 @@ createServer(async (request, response) => {
   if (user.includes("TEST-BUSY") && busy++ % 2 === 0) return fail(429, 3040);
   if (user.includes("TEST-DAILY")) return fail(429, 3036);
   if (user.includes("TEST-DOWN")) return fail(500, 5000);
+  if (user.includes("TEST-LATER") && /Write only .* 5,/.test(user) && times(user) === 1) return fail(500, 5000);
   if (user.includes("TEST-KEY")) return fail(401, 10000);
   if (speech) {
     const words = "Today we look at photosynthesis, the process by which plants make their own food.";
@@ -102,13 +119,17 @@ createServer(async (request, response) => {
     return response.end("data: [DONE]\n\n");
   }
   const pages = "# Biology\n\nThe cell is the smallest [unit?] of life.\n\n- Nucleus\n- [unreadable]";
-  const pieces = (picture ? (user.includes("TEST-BLANK") ? "[no text]" : pages) : answer(body)).match(user.length > 2000 ? /[^]{1,400}/gu : /[^]{1,12}/gu);
+  let words = picture ? (user.includes("TEST-BLANK") ? "[no text]" : pages) : answer(body);
+  // Out of room in the middle of an answer with many slides.
+  const short = user.includes("TEST-SHORT") && /Write only the slides (\d+, ){3}/.test(user);
+  if (short) words = words.slice(0, words.length * 0.8);
+  const pieces = words.match(user.length > 2000 ? /[^]{1,400}/gu : /[^]{1,12}/gu);
   for (const [i, content] of pieces.entries()) {
     if (response.destroyed) return;
     send({ content });
     if (user.includes("TEST-BREAK") && i === 1) return response.destroy();
     await wait(user.includes("TEST-SLOW") ? 1500 : 5);
   }
-  send({}, user.includes("TEST-CUT") ? "length" : "stop");
+  send({}, user.includes("TEST-CUT") || short ? "length" : "stop");
   response.end("data: [DONE]\n\n");
 }).listen(port, () => console.log(`fake provider on ${port}`));

@@ -84,7 +84,7 @@ test("answers of the AI are cleaned, or refused", () => {
   for (const value of [null, {}, { nodes: [], edges: [] }, { nodes: [{ id: "a", label: "A" }], edges: [] }, "text"]) expect(cleanDiagram(value)).toBeNull();
   expect(cleanQuestions({ questions: [{ question: "A?" }, { question: "" }, 5] }, 5)).toEqual({ questions: [{ question: "A?", expects: [] }] });
   expect(cleanFeedback({ rating: "excellent", suggested: "x" })).toBeNull();
-  expect(cleanDeck({ title: "T", slides: [{ title: "A", points: ["one"] }, { title: "B", points: [{ text: "two", head: "H" }] }, { title: "", points: [] }] }, 9)).toEqual({ title: "T", subtitle: "", slides: [{ title: "A", points: [{ text: "one" }], notes: "" }, { title: "B", points: [{ head: "H", text: "two" }], notes: "" }] });
+  expect(cleanDeck({ title: "T", slides: [{ title: "A", points: ["one"] }, { title: "B", points: [{ text: "two", head: "H" }] }, { title: "", points: [] }] }, 2)).toEqual({ title: "T", subtitle: "", slides: [{ title: "A", points: [{ text: "one" }], notes: "" }, { title: "B", points: [{ head: "H", text: "two" }], notes: "" }] });
   expect(cleanProduct({ short: "a" })).toBeNull();
 });
 

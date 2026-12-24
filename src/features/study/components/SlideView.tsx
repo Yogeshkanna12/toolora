@@ -1,5 +1,5 @@
 import { HEIGHT, SPACING, THEMES, WIDTH, type LaidOut, type ThemeId } from "../deck-layout";
-import { SANS, SERIF } from "../wrap";
+import { MONO, SANS, SERIF } from "../wrap";
 
 /** One slide, drawn from the same layout as the PowerPoint file. */
 export function SlideView({ slide, theme: id, number, className }: { slide: LaidOut; theme: ThemeId; number: number; className?: string }) {
@@ -10,6 +10,15 @@ export function SlideView({ slide, theme: id, number, className }: { slide: Laid
       {slide.parts.map((part, i) => {
         if (part.kind === "shape") return <rect key={i} x={part.x} y={part.y} width={part.width} height={part.height} fill={`#${theme[part.fill]}`} />;
         const step = part.size * SPACING;
+        if (part.kind === "code") return (
+          <g key={i} fontSize={part.size} fontFamily={MONO} fontWeight="bold">
+            {part.lines.map((line, j) => (
+              <text key={j} x={part.x} y={part.y + step * (j + 0.73)} style={{ whiteSpace: "pre" }}>
+                {line.map((run, k) => <tspan key={k} fill={`#${theme[run.colour]}`}>{run.text}</tspan>)}
+              </text>
+            ))}
+          </g>
+        );
         let y = part.y - part.gap;
         return (
           <g key={i} fontSize={part.size} fontFamily={part.serif ? SERIF : SANS} fill={`#${theme[part.colour]}`}>

@@ -61,7 +61,7 @@ function post(path: string, body: object, signal: AbortSignal) {
 const isConfigured = () => Boolean(settings().account && settings().token);
 
 /** Sends a conversation and passes the answer on. Answers for code are collected and checked first. */
-async function* chat(body: object, stop: AbortSignal, { task, list, json }: Partial<Prompt> = {}): AsyncGenerator<AssistantEvent> {
+async function* chat(body: object, stop: AbortSignal, { task, list, json, partial }: Partial<Prompt> = {}): AsyncGenerator<AssistantEvent> {
   const response = await post("v1/chat/completions", { ...body, stream: true }, stop);
   if (!response.ok || !response.body) {
     yield explain(response.status, ((await response.json().catch(() => null)) ?? {}) as Failure);
@@ -89,10 +89,12 @@ async function* chat(body: object, stop: AbortSignal, { task, list, json }: Part
   }
   if (list || json) {
     // Cloudflare does not guarantee JSON for this model, so it is checked here.
-    const read = readAnswer(answer, { list, json }, reason === "length");
+    const read = readAnswer(answer, { list, json, partial }, reason === "length");
     if ("fault" in read) {
       log(`${task} answer not usable (${read.fault})`);
-      yield { error: FAULTS[read.fault] ?? UNUSABLE };
+      // The plan of single slides was accepted before, so a missing answer is a slip there and no refusal.
+      const again = read.fault !== "declined" || task === "slide-details";
+      yield { error: FAULTS[read.fault] ?? UNUSABLE, ...(again ? { unusable: true as const } : {}) };
       return;
     }
     yield { text: read.value };

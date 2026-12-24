@@ -13,6 +13,8 @@ export interface Prompt {
   list?: "numbers" | "corrections";
   /** The answer is read by code: a JSON object. This gives back a clean copy, or null when it is unusable. */
   json?: (value: unknown) => object | null;
+  /** When the answer is cut off, the complete items of its list are still used. `json` has to notice what is missing. */
+  partial?: boolean;
 }
 
 const PLAIN = "Reply with the result only: no introduction, no comments, no questions back. Plain text without tables.";

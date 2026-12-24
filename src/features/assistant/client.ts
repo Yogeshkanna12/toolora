@@ -13,15 +13,18 @@ class Busy extends ToolError {
   }
 }
 
+/** The AI answered, but not in a form that can be used. */
+export class Unusable extends ToolError {}
+
 const pause = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve) => {
     const timer = setTimeout(resolve, ms);
     signal.addEventListener("abort", () => { clearTimeout(timer); resolve(); }, { once: true });
   });
 
-const fail = ({ error, retryAfter }: { error: string; retryAfter?: number }) => {
+const fail = ({ error, retryAfter, unusable }: { error: string; retryAfter?: number; unusable?: true }) => {
   if (retryAfter) return new Busy(retryAfter > 3600 || /tomorrow/.test(error) ? error : `${error} Try again in ${retryAfter > 90 ? `${Math.ceil(retryAfter / 60)} minutes` : `${retryAfter} seconds`}.`, retryAfter);
-  return new ToolError(error);
+  return unusable ? new Unusable(error) : new ToolError(error);
 };
 
 async function once(url: string, message: { type: string; body: BodyInit }, { signal }: TaskContext, onText?: (text: string) => void): Promise<{ text: string; cut: boolean }> {
