@@ -8,7 +8,7 @@ import { ToolWorkspace } from "@/components/tools/ToolWorkspace";
 import { Button } from "@/components/ui/Button";
 import { OptionGroup } from "@/components/ui/OptionGroup";
 import { askJson } from "@/features/assistant/client";
-import { Caution, field, panel, ServiceNotice, useConsent } from "@/features/assistant/components/parts";
+import { Caution, field, panel, useConsent } from "@/features/assistant/components/parts";
 import { TextInput } from "@/features/assistant/components/TextInput";
 import { canvasToBlob, createCanvas, releaseCanvas } from "@/lib/canvas";
 import { cn } from "@/lib/cn";
@@ -151,6 +151,7 @@ export function DiagramTool() {
       }
       settings={
         <>
+          {dialog}
           <label htmlFor={typeId} className="block">
             <span className="mb-2.5 block text-sm font-medium">Type of diagram</span>
             <select id={typeId} value={type} disabled={working} onChange={(event) => setType(event.target.value as DiagramType | "auto")} className={cn(field, "min-h-11 py-2")}>
@@ -161,7 +162,6 @@ export function DiagramTool() {
           <OptionGroup<Look> legend="Colours" value={look} onChange={setLook} options={[{ value: "dark", label: "Dark" }, { value: "light", label: "For printing" }]} />
           <Button size="lg" className="w-full" disabled={working || !description.trim() || description.length > FIELD.description} onClick={() => guard(() => start(null))}>{diagram ? "Draw it again" : "Draw diagram"}</Button>
           <Small>Up to 30 boxes. For more, make one diagram for each part.</Small>
-          <div><ServiceNotice />{dialog}</div>
         </>
       }
     />

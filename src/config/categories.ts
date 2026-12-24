@@ -4,11 +4,7 @@ export type CategoryId =
   | "ai-photo"
   | "ai-video"
   | "ai-assistant"
-  | "ai-education"
-  | "text"
-  | "math"
-  | "media"
-  | "career";
+  | "ai-education";
 
 export interface Category {
   id: CategoryId;
@@ -17,10 +13,7 @@ export interface Category {
   /** For the small label on cards, when the name is too long for it. */
   label?: string;
   description: string;
-  /** Present only once the category has working tools and its own page. */
-  href?: string;
-  /** Tools we intend to build. Always shown as "Coming soon", never as links. */
-  planned: { name: string; description: string; keywords: string[] }[];
+  href: string;
 }
 
 export const categories: Category[] = [
@@ -30,7 +23,6 @@ export const categories: Category[] = [
     shortName: "PDF",
     description: "Convert, combine, split and shrink the files you send every day.",
     href: "/tools/pdf",
-    planned: [],
   },
   {
     id: "image",
@@ -38,7 +30,6 @@ export const categories: Category[] = [
     shortName: "image",
     description: "Resize, compress and convert pictures for forms, sites and messages.",
     href: "/tools/image",
-    planned: [],
   },
   {
     id: "ai-photo",
@@ -46,7 +37,6 @@ export const categories: Category[] = [
     shortName: "AI photo",
     description: "Cut out, repair and enlarge photos with AI that runs on your own device.",
     href: "/tools/ai-photo",
-    planned: [],
   },
   {
     id: "ai-video",
@@ -54,7 +44,6 @@ export const categories: Category[] = [
     shortName: "AI video",
     description: "Understand, caption and tighten videos without sending them anywhere.",
     href: "/tools/ai-video",
-    planned: [],
   },
   {
     id: "ai-assistant",
@@ -62,7 +51,6 @@ export const categories: Category[] = [
     shortName: "AI assistant",
     description: "Summarise, write, translate, proofread and understand text. Ready at once, nothing to install.",
     href: "/tools/ai-assistant",
-    planned: [],
   },
   {
     id: "ai-education",
@@ -71,64 +59,6 @@ export const categories: Category[] = [
     label: "Education & Productivity",
     description: "Lecture notes, diagrams, viva practice, handwriting, slides and product texts. Nothing to install.",
     href: "/tools/ai-education",
-    planned: [],
-  },
-  {
-    id: "text",
-    name: "Text & Writing",
-    shortName: "Text",
-    description: "Count, clean and reshape text for essays, posts and code.",
-    planned: [
-      {
-        name: "Word Counter",
-        description: "Count words, characters and reading time.",
-        keywords: ["count", "characters", "letters", "essay"],
-      },
-    ],
-  },
-  {
-    id: "math",
-    name: "Mathematics & Calculations",
-    shortName: "Maths",
-    description: "Quick answers for percentages, dates, units and grades.",
-    planned: [
-      {
-        name: "Percentage Calculator",
-        description: "Work out percentages, increases and discounts.",
-        keywords: ["percent", "discount", "calculate", "math"],
-      },
-    ],
-  },
-  {
-    id: "media",
-    name: "Video & Audio",
-    shortName: "Media",
-    description: "Trim, convert and extract from video and sound files.",
-    planned: [
-      {
-        name: "Audio Extractor",
-        description: "Save the soundtrack of a video as an audio file.",
-        keywords: ["mp3", "mp4", "sound", "video", "extract"],
-      },
-    ],
-  },
-  {
-    id: "career",
-    name: "Students & Job Seekers",
-    shortName: "Study & Work",
-    description: "Practical help with coursework, attendance and applications.",
-    planned: [
-      {
-        name: "Attendance Calculator",
-        description: "See how many classes you can miss or need to attend.",
-        keywords: ["attendance", "calculate", "class", "college", "school", "student"],
-      },
-      {
-        name: "Resume Builder",
-        description: "Write and export a clean, readable CV.",
-        keywords: ["cv", "job", "career", "application"],
-      },
-    ],
   },
 ];
 

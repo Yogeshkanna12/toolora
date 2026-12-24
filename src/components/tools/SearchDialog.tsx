@@ -3,13 +3,12 @@
 import { Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useState } from "react";
-import { Badge } from "@/components/ui/Badge";
 import { Dialog } from "@/components/ui/Dialog";
 import { getCategory } from "@/config/categories";
 import { tools } from "@/config/tools";
 import { cn } from "@/lib/cn";
 import { searchTools, type SearchResult } from "@/lib/search";
-import { CategoryIcon, ToolIcon } from "./ToolIcon";
+import { ToolIcon } from "./ToolIcon";
 
 const allTools: SearchResult[] = tools.map((tool) => ({
   key: tool.id,
@@ -42,7 +41,7 @@ function Palette({ onClose }: { onClose: () => void }) {
   const results = useMemo(() => (query.trim() ? searchTools(query) : allTools), [query]);
 
   const open = (result: SearchResult | undefined) => {
-    if (!result?.href) return;
+    if (!result) return;
     onClose();
     router.push(result.href);
   };
@@ -98,21 +97,15 @@ function Palette({ onClose }: { onClose: () => void }) {
             id={`${listId}-${index}`}
             role="option"
             aria-selected={index === activeIndex}
-            aria-disabled={!result.href}
             onMouseMove={() => setActiveIndex(index)}
             onClick={() => open(result)}
-            className={cn("flex items-center gap-4 rounded-control px-3 py-3", index === activeIndex && "bg-elevated", !result.href && "cursor-default")}
+            className={cn("flex items-center gap-4 rounded-control px-3 py-3", index === activeIndex && "bg-elevated")}
           >
-            {result.toolId ? (
-              <ToolIcon id={result.toolId} className="size-6 shrink-0 text-accent" />
-            ) : (
-              <CategoryIcon id={result.category} className="size-6 shrink-0 text-muted" />
-            )}
+            <ToolIcon id={result.toolId} className="size-6 shrink-0 text-accent" />
             <span className="min-w-0 flex-1">
               <span className="block font-ui font-semibold">{result.name}</span>
               <span className="block truncate text-sm text-muted">{result.description}</span>
             </span>
-            {!result.href && <Badge tone="accent">Coming soon</Badge>}
           </li>
         ))}
       </ul>

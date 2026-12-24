@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 import { ToolError } from "@/lib/errors";
 import { useTask } from "@/lib/use-task";
 import { explain, outOfReach, type Level, type Style, type Turn } from "../explain";
-import { Caution, CopyButton, DownloadButton, field, panel, plainText, RichText, ServiceNotice, useConsent } from "./parts";
+import { Caution, CopyButton, DownloadButton, field, panel, plainText, RichText, useConsent } from "./parts";
 import { TextInput } from "./TextInput";
 
 const EXAMPLES = {
@@ -126,6 +126,7 @@ export function ExplainTool() {
       }
       settings={
         <>
+          {dialog}
           <OptionGroup<"topic" | "text"> legend="Explain" value={about} onChange={(value) => { setAbout(value); setQuestion(""); restart(); }} disabled={working} options={[{ value: "topic", label: "A topic" }, { value: "text", label: "A text I have" }]} />
           <OptionGroup<Level> legend="Level" value={level} onChange={setLevel} disabled={working} options={[{ value: "child", label: "Child" }, { value: "beginner", label: "Beginner" }, { value: "student", label: "Student" }]} />
           <OptionGroup<Style>
@@ -134,7 +135,6 @@ export function ExplainTool() {
           />
           <Button size="lg" className="w-full" disabled={working || !ready || question.length > 500 || turns.length > 0} onClick={() => guard(() => ask(question.trim(), []))}>Explain</Button>
           <p className="text-sm leading-relaxed text-muted">The AI can be wrong, even when it sounds certain. Do not rely on it for health, legal or money decisions.</p>
-          <div><ServiceNotice />{dialog}</div>
         </>
       }
     />

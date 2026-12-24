@@ -412,7 +412,7 @@ test("every tool asks once, loads no model, and never asks for a parent", async 
     await expect(dialog).not.toContainText(/parent|guardian|adult/i);
     await dialog.getByRole("button", { name: "Agree and continue" }).click();
     await expect(page.getByText("AI can", { exact: false }).or(page.getByRole("region", { name: /Question|Descriptions|Text/ })).first(), tool).toBeVisible();
-    await expect(page.getByText(/Nothing to download/), tool).toBeVisible();
+    await expect(page.getByText(/Nothing to download|Leave out anything private/), tool).toHaveCount(0);
     await expect(page.locator("main")).not.toContainText(/guardian|ask a parent|download(ing)? (the )?model/i);
     expect(await page.evaluate(() => Object.keys(localStorage).length), tool).toBe(1);
   }

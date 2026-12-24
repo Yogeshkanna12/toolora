@@ -8,7 +8,7 @@ import { ToolWorkspace } from "@/components/tools/ToolWorkspace";
 import { Button } from "@/components/ui/Button";
 import { OptionGroup } from "@/components/ui/OptionGroup";
 import { askJson } from "@/features/assistant/client";
-import { Caution, field, panel, ServiceNotice, useConsent } from "@/features/assistant/components/parts";
+import { Caution, field, panel, useConsent } from "@/features/assistant/components/parts";
 import { TextInput } from "@/features/assistant/components/TextInput";
 import { estimateTokens, REQUEST_TOKENS } from "@/features/assistant/protocol";
 import { findAdditions } from "@/features/assistant/text";
@@ -164,6 +164,7 @@ export function PresentationTool() {
       }
       settings={
         <>
+          {dialog}
           <div>
             <label htmlFor={countId} className="mb-2.5 flex justify-between text-sm font-medium">Number of slides <output htmlFor={countId} className="tabular-nums">{count}</output></label>
             <input id={countId} type="range" min={SLIDES.min} max={SLIDES.max} value={count} disabled={working} onChange={(event) => setCount(Number(event.target.value))} className="h-11 w-full accent-primary" />
@@ -172,7 +173,6 @@ export function PresentationTool() {
           <Button size="lg" className="w-full" disabled={working || !(text.trim() || topic.trim()) || text.length > FIELD.slides} onClick={() => guard(start)}>{deck ? "Create again" : "Create slides"}</Button>
           {deck && <Small>Creating again replaces your slides and changes.</Small>}
           <Small>The title slide counts. The PowerPoint file is made on your device and has no pictures.</Small>
-          <div><ServiceNotice />{dialog}</div>
         </>
       }
     />

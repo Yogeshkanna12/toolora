@@ -14,7 +14,7 @@ import { ToolError } from "@/lib/errors";
 import { useTask } from "@/lib/use-task";
 import { check, type Checked, type Proof } from "../proofread";
 import { compare } from "../text";
-import { CopyButton, DownloadButton, panel, ServiceNotice, useConsent } from "./parts";
+import { CopyButton, DownloadButton, panel, useConsent } from "./parts";
 import { isTooLong, TextInput } from "./TextInput";
 
 const EXAMPLE = `Hello Mr Ahmed,
@@ -128,6 +128,7 @@ export function ProofreadTool() {
       }
       settings={
         <>
+          {dialog}
           <OptionGroup<"deep" | "quick">
             legend="How to check" layout="rows" value={mode} onChange={setMode} disabled={working}
             options={[
@@ -137,7 +138,7 @@ export function ProofreadTool() {
           />
           <OptionGroup<Dialect> legend="English" value={dialect} onChange={setDialect} disabled={working} options={[{ value: "us", label: "US" }, { value: "uk", label: "UK" }, { value: "in", label: "India" }]} />
           <Button size="lg" className="w-full" disabled={working || !text.trim() || isTooLong(text, LIMITS.proofreadCharacters)} onClick={() => (mode === "deep" ? guard(start) : start())}>{state.status === "done" ? "Check again" : "Check text"}</Button>
-          <div>{mode === "deep" ? <ServiceNotice /> : <p className="border-t border-line pt-5 text-sm leading-relaxed text-muted">The quick check runs on your device, and your text is not sent anywhere. The first use loads a dictionary of about 8 MB.</p>}{dialog}</div>
+          {mode === "quick" && <p className="border-t border-line pt-5 text-sm leading-relaxed text-muted">The quick check runs on your device, and your text is not sent anywhere. The first use loads a dictionary of about 8 MB.</p>}
         </>
       }
     />

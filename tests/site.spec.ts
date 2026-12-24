@@ -249,8 +249,8 @@ test("search works from the keyboard", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/compress-pdf$/);
   await page.keyboard.press("Control+k");
-  await box.fill("resume builder");
-  await expect(page.getByRole("option").first()).toContainText("Coming soon");
+  await box.fill("zzzz");
+  await expect(page.getByRole("option")).toHaveCount(0);
   await page.keyboard.press("Enter");
   await expect(box).toBeVisible();
   await page.keyboard.press("Escape");
@@ -264,9 +264,17 @@ test("dashboard search filters, clears and explains an empty result", async ({ p
   await expect(page.getByText("No tool matches “zzzz”")).toBeVisible();
   await page.getByRole("main").getByRole("button", { name: "Clear search" }).first().click();
   await expect(search).toHaveValue("");
-  await page.getByRole("button", { name: "Video & Audio" }).click();
-  await expect(page.getByText("Audio Extractor")).toBeVisible();
-  await expect(page.getByRole("link", { name: /Audio Extractor/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "AI Video Tools" }).click();
+  const cards = page.getByRole("main").locator("section li");
+  await expect(cards).toHaveCount(tools.filter((tool) => tool.category === "ai-video").length);
+  await expect(cards.first().getByRole("link")).toBeVisible();
+});
+
+test("only tools that work are listed", async ({ page }) => {
+  for (const route of ["/", "/tools", "/about"]) {
+    await page.goto(route);
+    await expect(page.locator("body"), route).not.toContainText(/coming soon|Text & Writing|Mathematics & Calculations|Video & Audio|Job Seekers/i);
+  }
 });
 
 test("mobile menu opens, traps the page behind it and closes", async ({ page }) => {

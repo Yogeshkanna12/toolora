@@ -13,7 +13,7 @@ import { LIMITS } from "@/lib/constants";
 import { ToolError } from "@/lib/errors";
 import { useTask } from "@/lib/use-task";
 import { compose, type Form, type Task, type Version } from "../writing";
-import { Caution, CopyButton, DownloadButton, field, LanguageSelect, panel, plainText, ServiceNotice, useConsent } from "./parts";
+import { Caution, CopyButton, DownloadButton, field, LanguageSelect, panel, plainText, useConsent } from "./parts";
 import { isTooLong, TextInput } from "./TextInput";
 
 const TASKS: { value: Task; label: string; hint: string }[] = [
@@ -126,6 +126,7 @@ export function WritingTool() {
       }
       settings={
         <>
+          {dialog}
           <OptionGroup<Task> legend="What to do" layout="rows" value={task} options={TASKS} disabled={working} onChange={(next) => { setTask(next); clear(); }} />
           {task === "write" && (
             <label htmlFor={formId} className="block">
@@ -138,7 +139,6 @@ export function WritingTool() {
           <LanguageSelect<Output> label="Language of the result" value={output} extra={[{ value: "same", label: "Same as my text" }]} disabled={working} onChange={(next) => { setOutput(next); clear(); }} />
           <Button size="lg" className="w-full" disabled={working || !input.trim() || isTooLong(input, LIMITS.writingCharacters)} onClick={() => guard(() => start(0))}>{versions.length ? "Start again" : task === "write" ? "Write" : "Rewrite"}</Button>
           {target !== "en" && <p className="text-sm leading-relaxed text-muted">Have someone who speaks the language check important texts.</p>}
-          <div><ServiceNotice />{dialog}</div>
         </>
       }
     />

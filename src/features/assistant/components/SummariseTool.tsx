@@ -10,7 +10,7 @@ import { detectLanguage } from "@/lib/ai/text/languages";
 import { ToolError } from "@/lib/errors";
 import { useTask } from "@/lib/use-task";
 import { summarise, type Length, type Summary } from "../summarise";
-import { Caution, CopyButton, DownloadButton, panel, plainText, RichText, ServiceNotice, useConsent } from "./parts";
+import { Caution, CopyButton, DownloadButton, panel, plainText, RichText, useConsent } from "./parts";
 import { isTooLong, TextInput } from "./TextInput";
 
 const EXAMPLE = `Hi everyone,
@@ -83,6 +83,7 @@ export function SummariseTool() {
       }
       settings={
         <>
+          {dialog}
           <OptionGroup<Length>
             legend="Length" layout="rows" value={length} onChange={setLength} disabled={working}
             options={[
@@ -92,7 +93,6 @@ export function SummariseTool() {
             ]}
           />
           <Button size="lg" className="w-full" disabled={working || !text.trim() || isTooLong(text)} onClick={() => guard(start)}>{state.status === "done" ? "Summarise again" : "Summarise"}</Button>
-          <div><ServiceNotice />{dialog}</div>
         </>
       }
     />

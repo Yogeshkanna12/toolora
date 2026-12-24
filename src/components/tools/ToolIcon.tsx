@@ -2,8 +2,8 @@ import {
   Combine, FileImage, ImageDown, ImageUpscale, Replace, FilePenLine, FileText, Images, Shrink, type LucideIcon,
 } from "lucide-react";
 import {
-  AudioLines, Calculator, Captions, Clapperboard, Eraser, FileStack, GraduationCap, ImageIcon, ImagePlay, ListVideo,
-  MessageCircleQuestionMark, PenLine, Scaling, ScanSearch, Scissors, Sparkles, Star, WandSparkles,
+  AudioLines, Captions, Eraser, FileStack, ImageIcon, ImagePlay, ListVideo,
+  MessageCircleQuestionMark, Scaling, ScanSearch, Scissors, Sparkles, Star, WandSparkles,
 } from "lucide-react";
 import { BotMessageSquare, Languages, Lightbulb, MailPlus, ScrollText, SpellCheck } from "lucide-react";
 import { BookOpenCheck, BookOpenText, MicVocal, Presentation, ScanText, Tag, Workflow } from "lucide-react";
@@ -50,10 +50,6 @@ const categoryIcons: Record<CategoryId, LucideIcon> = {
   "ai-video": ScanSearch,
   "ai-assistant": BotMessageSquare,
   "ai-education": BookOpenCheck,
-  text: PenLine,
-  math: Calculator,
-  media: Clapperboard,
-  career: GraduationCap,
 };
 
 export function ToolIcon({ id, className }: { id: ToolId; className?: string }) {

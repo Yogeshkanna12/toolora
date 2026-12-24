@@ -12,9 +12,9 @@ interface Props {
 }
 
 export function CategoryNavigation({ value, onChange }: Props) {
-  const options: { id: CategoryFilter; label: string; soon: boolean }[] = [
-    { id: "all", label: "All tools", soon: false },
-    ...categories.map((item) => ({ id: item.id, label: item.name, soon: !item.href })),
+  const options: { id: CategoryFilter; label: string }[] = [
+    { id: "all", label: "All tools" },
+    ...categories.map((item) => ({ id: item.id, label: item.name })),
   ];
   return (
     <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-2">
@@ -33,7 +33,6 @@ export function CategoryNavigation({ value, onChange }: Props) {
         >
           {option.id !== "all" && <CategoryIcon id={option.id} className="size-4" />}
           {option.label}
-          {option.soon && <span className="sr-only">(coming soon)</span>}
         </button>
       ))}
     </div>
