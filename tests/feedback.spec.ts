@@ -1,16 +1,30 @@
-import { devices, expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { devices, expect, test, type Page } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { FEATURES, RATINGS, TYPES, checkFeedback, isEmail } from "../src/features/feedback/feedback";
-import { MAX_ADDRESS, draftOf } from "../src/features/feedback/gmail";
+import { compose, deliver } from "../src/server/feedback/email";
+import { waitForFeedback } from "../src/server/feedback/limit";
 
-const RECIPIENT = "ah4royal@gmail.com";
-const SUBJECT = "New Toolsmith Feedback";
-const OPENED = "Almost done: press Send in the Gmail tab. Your feedback has not been sent yet.";
-const BLOCKED = "Your browser blocked the Gmail window. Use the button below to open it.";
+const OWNER = "owner-for-tests@example.com";
+const SENDER = "sender-for-tests@example.com";
+const SUCCESS = "Thank you for your feedback! Your response has been received successfully. We appreciate your help in improving Toolsmith.";
+const FAILURE = "Your feedback could not be submitted right now. Please try again later.";
 const good = { name: "Asha Rao", email: "asha@example.com", feature: "Mobile Experience", type: "", rating: 4, message: "Merging my PDF files was quick and easy." };
-const send = (page: Page) => page.getByRole("button", { name: "Continue in Gmail" });
+const mails = async (mark: string) => ((await (await fetch(`http://localhost:${process.env.FAKE_PROVIDER_PORT ?? 3199}/emails`)).json()) as { login: string[]; from: string; to: string[]; head: string; text: string }[]).filter((mail) => mail.text.includes(mark));
+const address = () => `10.${200 + Math.floor(Math.random() * 50)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
+const unique = () => `mark-${Math.random().toString(36).slice(2)}`;
+
+test.beforeEach(({ page }) => page.setExtraHTTPHeaders({ "x-forwarded-for": address() }));
+
+const send = (page: Page) => page.getByRole("button", { name: "Send feedback" });
 async function fill(page: Page, message = good.message) {
+  // What is typed before the page has started is lost. Only a started page counts the characters.
+  await expect(async () => {
+    await page.getByLabel("Your feedback").fill("started");
+    await expect(page.getByText("7 / 3,000 characters")).toBeVisible({ timeout: 250 });
+    await page.getByLabel("Your feedback").fill("");
+    await expect(page.getByText("0 / 3,000 characters", { exact: false })).toBeVisible({ timeout: 250 });
+  }).toPass();
   await page.getByLabel("Name", { exact: true }).fill(`  ${good.name} `);
   await page.getByLabel("Email", { exact: true }).fill(` ${good.email} `);
   await page.getByLabel("What is it about?").selectOption(good.feature);
@@ -42,49 +56,55 @@ test.describe("rules", () => {
     expect(feedback.message).toBe("Line one of it\nLine two of it");
   });
 
-  const read = (address: string) => {
-    const url = new URL(address);
-    return { place: url.origin + url.pathname, ...Object.fromEntries(url.searchParams) } as Record<string, string>;
-  };
-
-  test("the Gmail address holds the recipient, the subject and every field", () => {
-    const message = 'Line one & more = 100% + "quotes" #1?\n\nनमस्ते, ça va? 你好 👋🏽 <script>&to=thief@example.com&bcc=x';
-    const { gmail, mailto, text, complete } = draftOf({ ...good, name: "Zoë & Asha", type: "General review", message });
-    expect(gmail.startsWith("https://mail.google.com/mail/?view=cm&fs=1&")).toBe(true);
-    const body = `New Feedback – Toolsmith\n\nName: Zoë & Asha\nEmail: ${good.email}\nSelected Feature: Mobile Experience\nFeedback Type: General review\nRating: 4/5 – Very Good\n\nFeedback:\n${message}`;
-    expect(read(gmail)).toEqual({ place: "https://mail.google.com/mail/", view: "cm", fs: "1", to: RECIPIENT, su: SUBJECT, body });
-    expect(gmail).not.toMatch(/[\s+<>"]/);
-    expect(read(mailto)).toEqual({ place: `null${RECIPIENT}`, subject: SUBJECT, body: body.replaceAll("\n", "\r\n") });
-    expect({ text, complete }).toEqual({ text: body, complete: true });
-    expect(draftOf(good).text).toContain("Feedback Type: Not chosen\n");
+  test("the email holds everything, as text", () => {
+    const mail = compose({ ...good, name: "<b>Asha</b>", type: "General review", message: '<script>alert("x")</script> & more' }, new Date("2026-12-24T09:05:00Z"));
+    expect(mail.subject).toBe("New Toolsmith Customer Feedback — 4/5");
+    for (const part of ["<b>Asha</b>", good.email, good.feature, "General review", "★★★★☆ 4/5, Very Good", "24 December 2026", "09:05 UTC", "Toolsmith", "<script>"]) expect(mail.text).toContain(part);
+    expect(mail.html).not.toMatch(/<script|<b>/);
+    expect(mail.html).toContain("&#60;script&#62;alert(&#34;x&#34;)&#60;/script&#62; &#38; more");
   });
 
-  test("long feedback fits, or is left for copying and never cut", () => {
-    const plain = "This is a normal English sentence, as people write them. ".repeat(52).trim();
-    expect(plain.length).toBeGreaterThan(2900);
-    expect(draftOf({ ...good, message: plain }).complete).toBe(true);
-    for (const message of ["नमस्ते ".repeat(420).trim(), "👋".repeat(1500), `\ud800${"a".repeat(30)}`]) {
-      const draft = draftOf({ ...good, message });
-      expect(draft.gmail.length).toBeLessThanOrEqual(MAX_ADDRESS);
-      expect(draft.text.endsWith(message)).toBe(true);
-      const { body, to } = read(draft.gmail);
-      expect(to).toBe(RECIPIENT);
-      expect(body).toContain(`Name: ${good.name}\n`);
-      if (!draft.complete) expect(body).toContain("Copy feedback");
-    }
-    expect(draftOf({ ...good, message: "👋".repeat(1500) }).complete).toBe(false);
+  test("a few messages are fine, a flood is not", () => {
+    const now = Date.now();
+    for (let i = 0; i < 5; i++) expect(waitForFeedback("unit", now + i)).toBe(0);
+    expect(waitForFeedback("unit", now + 5)).toBe(600);
+    expect(waitForFeedback("someone else", now)).toBe(0);
+    expect(waitForFeedback("unit", now + 600_005)).toBe(0);
   });
 });
 
-/** Stands in for Gmail, so that no test contacts it. */
-async function fakeGmail(context: BrowserContext) {
-  const opened: string[] = [];
-  await context.route("https://mail.google.com/**", (route) => {
-    if (route.request().isNavigationRequest()) opened.push(route.request().url());
-    return route.fulfill({ contentType: "text/html", body: "<title>Gmail stand-in</title>" });
-  });
-  return opened;
-}
+test("without working settings nothing counts as delivered, and nothing private is logged", async () => {
+  const lines: string[] = [];
+  const log = console.error;
+  const names = ["GMAIL_USER", "GMAIL_APP_PASSWORD", "FEEDBACK_RECIPIENT_EMAIL", "FEEDBACK_TEST_SMTP_PORT"] as const;
+  const configure = (user: string, password: string, recipient: string, port: number | string = process.env.FAKE_MAIL_PORT ?? 3198) => [user, password, recipient, String(port)].forEach((value, i) => { process.env[names[i]] = value; });
+  console.error = (...args) => void lines.push(args.join(" "));
+  try {
+    for (const [user, password, recipient] of [["", "", ""], ["", "secret", OWNER], [SENDER, "", OWNER], [SENDER, "secret", ""], [SENDER, "secret", "not an address"], ["not an address", "secret", OWNER]]) {
+      configure(user, password, recipient, 9);
+      expect(await deliver(good)).toBe(false);
+    }
+    expect(new Set(lines)).toEqual(new Set(["feedback: email delivery is not set up"]));
+    for (const [password, recipient, message, expected, port] of [
+      ["secret", OWNER, good.message, "Gmail could not be reached", 9],
+      ["wrong", OWNER, good.message, "Gmail did not accept the address or the app password 535"],
+      ["normal", OWNER, good.message, "Gmail wants an app password, not the normal password 534"],
+      ["secret", "refused@example.com", good.message, "Gmail refused the sender or the recipient 550"],
+      ["secret", OWNER, "TEST-LIMIT in a longer text", "the daily sending limit of the Gmail account is used up 550"],
+      ["secret", OWNER, "TEST-DOWN in a longer text", "no known reason 554"],
+    ] as const) {
+      configure(SENDER, password, recipient, port);
+      expect(await deliver({ ...good, message }), expected).toBe(false);
+      expect(lines.at(-1)).toBe(`feedback: email was not sent (${expected})`);
+    }
+    configure(SENDER, "secret", OWNER);
+    expect(await deliver(good)).toBe(true);
+    expect(lines.join()).not.toMatch(/secret|for-tests|example\.com|asha/i);
+  } finally {
+    console.error = log;
+    for (const name of names) delete process.env[name];
+  }
+});
 
 test("the page replaces the contact page", async ({ page }) => {
   await page.goto("/contact");
@@ -98,8 +118,9 @@ test("the page replaces the contact page", async ({ page }) => {
   expect(await page.getByLabel("What is it about?").locator("option:not([disabled])").allTextContents()).toEqual([...FEATURES]);
 });
 
-test("mistakes are shown next to the fields, and Gmail does not open", async ({ page, context }) => {
-  const opened = await fakeGmail(context);
+test("mistakes are shown next to the fields, and nothing is sent", async ({ page }) => {
+  let requests = 0;
+  page.on("request", (request) => { if (request.url().includes("/api/feedback")) requests++; });
   await page.goto("/contact");
   await send(page).click();
   for (const text of ["Enter your name.", "Enter your email address.", "Choose what your feedback is about.", "Choose a rating from 1 to 5 stars.", "Write your feedback."]) await expect(page.getByText(text, { exact: true })).toBeVisible();
@@ -114,8 +135,7 @@ test("mistakes are shown next to the fields, and Gmail does not open", async ({ 
   await expect(page.getByText("3,001 / 3,000 characters")).toBeVisible();
   await send(page).click();
   await expect(page.getByText("Use at most 3,000 characters.")).toBeVisible();
-  expect(context.pages()).toHaveLength(1);
-  expect(opened).toEqual([]);
+  expect(requests).toBe(0);
 });
 
 test("every rating works by mouse and by keyboard", async ({ page }) => {
@@ -150,83 +170,84 @@ test("on a phone, stars can be tapped and the page fits", async ({ browser }) =>
   await context.close();
 });
 
-test("Gmail opens once with everything filled in, and the site sends nothing itself", async ({ page, context }) => {
-  const opened = await fakeGmail(context);
-  const message = 'Merging "PDF" files & photos: 100% + more\nSecond line, नमस्ते 👋';
+test("feedback is delivered once, to the owner only, and the owner stays unknown", async ({ page }) => {
+  const mark = unique();
+  let seen = "";
+  page.on("response", async (response) => { if (/feedback|contact/.test(response.url())) seen += JSON.stringify(response.headers()) + (await response.text().catch(() => "")); });
+  page.on("request", (request) => { seen += request.postData() ?? ""; });
   await page.goto("/contact");
-  await fill(page, message);
-  await page.getByLabel("Type of feedback").selectOption("Feature request");
-  const posts: string[] = [];
-  page.on("request", (request) => { if (request.method() !== "GET" || request.url().includes("feedback")) posts.push(request.url()); });
-  const [tab] = await Promise.all([context.waitForEvent("page"), send(page).dblclick()]);
-  await tab.waitForLoadState();
-  await expect(page.getByText(OPENED)).toBeVisible();
-  await expect(send(page)).toBeDisabled();
+  await fill(page, `TEST-SLOW ${mark} was a pleasure to use, नमस्ते 👋`);
+  await send(page).click();
+  await expect(page.getByRole("button", { name: "Sending…" })).toBeDisabled();
   await page.locator("form").evaluate((form: HTMLFormElement) => form.requestSubmit());
-  const url = new URL(opened[0]);
-  expect(url.searchParams.get("to")).toBe(RECIPIENT);
-  expect(url.searchParams.get("su")).toBe(SUBJECT);
-  expect(url.searchParams.get("body")).toBe(draftOf({ ...good, type: "Feature request", message }).text);
-  expect(await tab.evaluate(() => window.opener)).toBeNull();
-  // The entries stay, because the site cannot know whether the visitor pressed Send.
-  await expect(page.getByLabel("Your feedback")).toHaveValue(message);
-  await expect(page.getByText(/received/)).toHaveCount(0);
-  expect(opened).toHaveLength(1);
-  expect(context.pages()).toHaveLength(2);
-  expect(posts).toEqual([]);
-  expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]))).not.toMatch(/asha|Merging/i);
-
-  await page.getByLabel("Your feedback").fill("Another text that is long enough.");
-  await expect(page.getByText(OPENED)).toHaveCount(0);
-  await expect(send(page)).toBeEnabled();
+  await expect(page.getByText(SUCCESS)).toHaveCount(0);
+  await expect(page.getByText(SUCCESS)).toBeVisible();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Your feedback")).toHaveValue("");
+  await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+  const sent = await mails(mark);
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ login: [SENDER, "abcdefghijklmnop"], from: SENDER, to: [OWNER] });
+  for (const line of [`From: Toolsmith <${SENDER}>`, `To: ${OWNER}`, `Reply-To: ${good.email}`]) expect(sent[0].head).toContain(line);
+  expect(sent[0].text).toContain(`Name: ${good.name}\n`);
+  expect(sent[0].text).toContain("नमस्ते 👋");
+  expect(seen).toContain(mark);
+  expect(seen).not.toMatch(/owner-for-tests|sender-for-tests|abcd ?efgh|smtp\.gmail/);
 });
 
-test("a blocked window is explained, and the link opens the same message", async ({ page, context }) => {
-  const opened = await fakeGmail(context);
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.addInitScript(() => { window.open = () => null; });
+test("after a failure the entries stay", async ({ page }) => {
   await page.goto("/contact");
+  for (const code of ["TEST-DOWN", "TEST-LIMIT"]) {
+    const message = `${code} this will not arrive at all`;
+    await fill(page, message);
+    await send(page).click();
+    await expect(page.getByText(FAILURE)).toBeVisible();
+    await expect(page.getByText(SUCCESS)).toHaveCount(0);
+    await expect(page.getByLabel("Your feedback")).toHaveValue(message);
+    await expect(page.getByRole("radio", { name: /^4 stars/ })).toBeChecked();
+  }
+  await page.context().setOffline(true);
   await fill(page);
   await send(page).click();
-  await expect(page.getByText(BLOCKED)).toBeInViewport();
-  expect(opened).toEqual([]);
-  const [tab] = await Promise.all([context.waitForEvent("page"), page.getByRole("link", { name: "Open Gmail" }).click()]);
-  await tab.waitForLoadState();
-  expect(opened).toEqual([draftOf(good).gmail]);
-  await expect(page.getByRole("link", { name: "Open your email app" })).toHaveAttribute("href", draftOf(good).mailto);
-  await page.bringToFront();
-  await page.getByRole("button", { name: "Copy message" }).click();
-  await expect(page.getByText("Copied")).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(draftOf(good).text);
+  await expect(page.getByText(FAILURE)).toBeVisible();
 });
 
-test("feedback that is too long for an address is offered for copying", async ({ page, context }) => {
-  const opened = await fakeGmail(context);
-  await page.goto("/contact");
-  await fill(page, "नमस्ते ".repeat(420).trim());
-  await send(page).click();
-  await expect(page.getByText("Your feedback is too long to be filled in automatically.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Copy feedback" })).toBeVisible();
-  await expect.poll(() => opened.length).toBe(1);
-  expect(opened[0].length).toBeLessThanOrEqual(MAX_ADDRESS);
+test("the endpoint protects itself", async ({ request, baseURL }) => {
+  const post = (data: unknown, headers: Record<string, string> = {}) => request.post("/api/feedback", { data: typeof data === "string" ? data : JSON.stringify(data), headers: { origin: baseURL!, "content-type": "application/json", "x-forwarded-for": address(), ...headers } });
+  expect((await post(good, { origin: "https://example.com" })).status()).toBe(403);
+  expect((await request.post("/api/feedback", { data: good })).status()).toBe(403);
+  expect((await post(good, { "content-type": "text/plain" })).status()).toBe(403);
+  expect((await request.get("/api/feedback")).status()).toBe(405);
+  for (const body of ["{", "null", "5", "[]"]) expect((await post(body)).status(), body).toBe(400);
+  expect((await post({ ...good, message: "a".repeat(25_000) })).status()).toBe(413);
+  const wrong = await post({ ...good, email: "nobody", rating: 9 });
+  expect(wrong.status()).toBe(400);
+  expect(Object.keys((await wrong.json()).errors)).toEqual(["email", "rating"]);
+
+  const bot = unique();
+  expect((await post({ ...good, message: `${bot} buy something here`, website: "https://spam.example" })).status()).toBe(400);
+  expect(await mails(bot)).toHaveLength(0);
+
+  const other = unique();
+  const accepted = await post({ ...good, message: `${other} please send this elsewhere`, to: "thief@example.com", recipient: "thief@example.com", FEEDBACK_RECIPIENT_EMAIL: "thief@example.com", from: "thief@example.com", bcc: "thief@example.com" });
+  expect(await accepted.json()).toEqual({ ok: true });
+  const [mail] = await mails(other);
+  expect(mail.to).toEqual([OWNER]);
+  expect(JSON.stringify(mail)).not.toContain("thief");
+
+  const down = await post({ ...good, message: "TEST-DOWN with details inside" });
+  expect(down.status()).toBe(502);
+  expect(await down.json()).toEqual({ error: FAILURE });
+
+  const visitor = address();
+  const statuses = [];
+  for (let i = 0; i < 6; i++) statuses.push(await post(good, { "x-forwarded-for": visitor }));
+  expect(statuses.map((response) => response.status())).toEqual([200, 200, 200, 200, 200, 429]);
+  expect(Number(statuses[5].headers()["retry-after"])).toBeGreaterThan(0);
 });
 
-test("on a phone, Gmail opens and the answer fits", async ({ browser }) => {
-  const context = await browser.newContext({ ...devices["Pixel 7"] });
-  const opened = await fakeGmail(context);
-  const page = await context.newPage();
-  await page.goto("/contact");
-  await fill(page);
-  await send(page).tap();
-  await expect(page.getByText(OPENED)).toBeInViewport();
-  await expect.poll(() => opened.length).toBe(1);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-  await context.close();
-});
-
-test("the old email service is gone", async ({ request }) => {
-  expect((await request.post("/api/feedback", { data: good })).status()).toBe(404);
+test("the browser files know nothing about the delivery", () => {
   const files = readdirSync(".next/static", { recursive: true, withFileTypes: true }).filter((file) => file.isFile() && /\.(js|css|json|html)$/.test(file.name));
   expect(files.length).toBeGreaterThan(10);
-  for (const file of files) expect(readFileSync(join(file.parentPath, file.name), "utf8"), file.name).not.toMatch(/FEEDBACK_|RESEND|api\.resend\.com|onboarding@resend/);
+  for (const file of files) expect(readFileSync(join(file.parentPath, file.name), "utf8"), file.name).not.toMatch(/FEEDBACK_|GMAIL_|smtp\.gmail|nodemailer|for-tests|@gmail\.com/);
 });
