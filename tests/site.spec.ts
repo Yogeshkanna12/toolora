@@ -1,4 +1,4 @@
-import { chromium, devices, expect, test, type Page } from "@playwright/test";
+import { chromium, expect, test, type Page } from "@playwright/test";
 import { tools } from "../src/config/tools";
 import { addFiles } from "./helpers";
 
@@ -135,192 +135,23 @@ test("reduced motion gets a still title and no 3D", async ({ browser }) => {
   await context.close();
 });
 
-test("the hero shows its pictures, and the person never covers the words", async ({ browser }) => {
+test("the hero shows the valley and its words, and nobody stands in it", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
   for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [844, 390], [1024, 768], [1280, 720], [1920, 1080]]) {
     await page.setViewportSize({ width, height });
     await page.goto("/", { referer: new URL("/tools", test.info().project.use.baseURL).href });
-    const images = page.locator(".hero-scenery img, .hero-person img");
-    await expect(images).toHaveCount(2);
-    await expect.poll(() => images.evaluateAll((all) => all.every((image) => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
-    const person = (await page.locator(".hero-person").boundingBox())!;
+    const images = page.locator(".hero img");
+    await expect(images).toHaveCount(1);
+    await expect.poll(() => images.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    const hero = (await page.locator(".hero").boundingBox())!;
+    expect(hero.height).toBeGreaterThanOrEqual(height);
     for (const part of await page.locator(".hero-copy :is(h1 span, p, a)").all()) {
-      // The words themselves, not the full width of their line.
-      const text = await part.evaluate((element) => {
-        const range = document.createRange();
-        range.selectNodeContents(element);
-        const box = range.getBoundingClientRect();
-        return { right: box.right, bottom: box.bottom };
-      });
-      expect(text.right <= person.x || text.bottom <= person.y, `${width}x${height}: ${await part.textContent()}`).toBe(true);
+      const box = (await part.boundingBox())!;
+      expect(box.x + box.width <= width && box.y + box.height <= hero.y + hero.height, `${width}x${height}: ${await part.textContent()}`).toBe(true);
     }
   }
   await context.close();
-});
-
-const head = (page: Page) => page.locator(".hero-person canvas");
-const headFrame = async (page: Page) => Number(await head(page).getAttribute("data-frame"));
-const skipIntro = () => ({ referer: new URL("/tools", test.info().project.use.baseURL).href });
-
-test("the person's head follows the pointer, and holds still when it stops", async ({ page }) => {
-  const problems: string[] = [];
-  page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
-  page.on("pageerror", (error) => problems.push(error.message));
-  await page.goto("/", skipIntro());
-  await expect(head(page)).toHaveAttribute("data-frame", "20");
-  const { width } = page.viewportSize()!;
-  const picture = () => head(page).evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
-  const forward = await picture();
-
-  // Every frame on the way is shown, in order: it turns, it does not jump.
-  await head(page).evaluate((canvas) => {
-    const seen: number[] = ((window as unknown as { seen: number[] }).seen = []);
-    new MutationObserver(() => seen.push(Number(canvas.dataset.frame))).observe(canvas, { attributeFilter: ["data-frame"] });
-  });
-  await page.mouse.move(width * 0.5, 300);
-  await page.mouse.move(2, 300, { steps: 60 });
-  await expect(head(page)).toHaveAttribute("data-frame", "0");
-  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
-  expect(seen).toEqual([...seen].sort((a, b) => b - a));
-  expect(seen.length).toBeGreaterThan(8);
-  expect(await picture()).not.toBe(forward);
-
-  await page.waitForTimeout(400);
-  expect(await headFrame(page)).toBe(0);
-
-  await page.mouse.move(width * 0.25, 300);
-  await expect(head(page)).toHaveAttribute("data-frame", "10");
-  await page.mouse.move(width * 0.5, 300);
-  await expect(head(page)).toHaveAttribute("data-frame", "20");
-  expect(await picture()).toBe(forward);
-
-  // The same on the other side, and all the way across.
-  await page.mouse.move(width - 2, 300, { steps: 60 });
-  await expect(head(page)).toHaveAttribute("data-frame", "39");
-  const right = await picture();
-  expect(right).not.toBe(forward);
-  await page.mouse.move(2, 300, { steps: 60 });
-  await expect(head(page)).toHaveAttribute("data-frame", "0");
-  expect(await picture()).not.toBe(right);
-  expect(problems).toEqual([]);
-});
-
-test("a finger turns the head, and the page still scrolls", async ({ browser }) => {
-  const context = await browser.newContext({ ...devices["Pixel 7"] });
-  const page = await context.newPage();
-  await page.goto("/", skipIntro());
-  await expect(head(page)).toHaveAttribute("data-frame", "20");
-  const client = await context.newCDPSession(page);
-  const touch = (type: string, x?: number, y = 300) =>
-    client.send("Input.dispatchTouchEvent", { type: type as "touchStart", touchPoints: x === undefined ? [] : [{ x, y }] });
-  await touch("touchStart", 300);
-  for (let x = 290; x >= 20; x -= 15) await touch("touchMove", x);
-  await expect(head(page)).toHaveAttribute("data-frame", "0");
-  for (let x = 30; x <= 400; x += 15) await touch("touchMove", x);
-  await expect(head(page)).toHaveAttribute("data-frame", "39");
-  await touch("touchEnd");
-  await expect(head(page)).toHaveAttribute("data-frame", "20");
-
-  await touch("touchStart", 200, 600);
-  for (let y = 580; y >= 200; y -= 20) await touch("touchMove", 200, y);
-  await touch("touchEnd");
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(150);
-  await context.close();
-});
-
-test("the head follows the pointer over the whole hero, and only there", async ({ page }) => {
-  await page.goto("/", skipIntro());
-  await expect(head(page)).toHaveAttribute("data-frame", "20");
-  await page.waitForLoadState("networkidle");
-  const { width, height } = page.viewportSize()!;
-  // The menu lies over the hero.
-  await page.mouse.move(2, 20);
-  await expect(head(page)).toHaveAttribute("data-frame", "0");
-  await page.mouse.move(width - 2, 20);
-  await expect(head(page)).toHaveAttribute("data-frame", "39");
-  // At the far right the picture still reaches the edge of the screen.
-  await page.waitForTimeout(700);
-  const person = (await page.locator(".hero-person canvas").boundingBox())!;
-  expect(person.x + person.width).toBeGreaterThanOrEqual(width);
-
-  // A narrower window measures again.
-  await page.setViewportSize({ width: 1100, height });
-  await page.mouse.move(275, 300);
-  await expect(head(page)).toHaveAttribute("data-frame", "10");
-
-  // The next section does not turn him, and out of sight nothing is drawn.
-  await page.evaluate(() => scrollTo({ top: innerHeight / 2, behavior: "instant" }));
-  await page.mouse.move(2, height - 10);
-  await expect(head(page)).toHaveAttribute("data-frame", "20");
-  await page.evaluate(() => scrollTo({ top: innerHeight * 1.5, behavior: "instant" }));
-  await page.waitForTimeout(300);
-  await page.mouse.move(2, 300, { steps: 5 });
-  await page.waitForTimeout(300);
-  expect(await headFrame(page)).toBe(20);
-});
-
-test("on the way back his eyes go first, and small moves leave them alone", async ({ page }) => {
-  const eyesLoaded = page.waitForResponse("**/hero/head-eyes.webp");
-  await page.goto("/", skipIntro());
-  await eyesLoaded;
-  const { width } = page.viewportSize()!;
-  await page.mouse.move(2, 300);
-  await expect(head(page)).toHaveAttribute("data-frame", "0");
-  await page.waitForTimeout(500);
-  type Seen = { frame: number; eyes?: string };
-  await head(page).evaluate((canvas) => {
-    const seen: Seen[] = ((window as unknown as { seen: Seen[] }).seen = []);
-    new MutationObserver(() => seen.push({ frame: Number(canvas.dataset.frame), eyes: canvas.dataset.eyes })).observe(canvas, { attributeFilter: ["data-frame", "data-eyes"] });
-  });
-  const seen = () => page.evaluate(() => (window as unknown as { seen: Seen[] }).seen.splice(0));
-
-  await page.mouse.move(width * 0.05, 300);
-  await expect(head(page)).toHaveAttribute("data-frame", "2");
-  await page.waitForTimeout(300);
-  expect((await seen()).filter(({ eyes }) => eyes === "ahead")).toEqual([]);
-
-  await page.mouse.move(width * 0.5, 300);
-  await expect(head(page)).toHaveAttribute("data-frame", "20");
-  await expect(head(page)).toHaveAttribute("data-eyes", "with-head");
-  // They are there before the head has made a quarter of its way.
-  const first = (await seen()).find(({ eyes }) => eyes === "ahead");
-  expect(first?.frame).toBeLessThan(7);
-});
-
-test("turning on reduced motion brings the portrait back", async ({ page }) => {
-  await page.goto("/", skipIntro());
-  await expect(head(page)).toHaveCount(1);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(head(page)).toHaveCount(0);
-  await expect(page.locator(".hero-person img")).toHaveCSS("opacity", "1");
-});
-
-test("the portrait stays when the head frames cannot be used", async ({ browser }) => {
-  for (const reducedMotion of ["reduce", "no-preference"] as const) {
-    const context = await browser.newContext({ reducedMotion });
-    const page = await context.newPage();
-    let asked = 0;
-    await page.route("**/hero/head-*.webp", (route) => (asked++, route.fulfill({ status: 503 })));
-    await page.goto("/", skipIntro());
-    await page.waitForLoadState("networkidle");
-    await page.mouse.move(100, 300);
-    await expect.poll(() => asked).toBe(reducedMotion === "reduce" ? 0 : 2);
-    await expect(head(page)).toHaveCount(0);
-    await expect(page.locator(".hero-person img")).toHaveCSS("opacity", "1");
-    await context.close();
-  }
-});
-
-test("one missing side does not stop the other", async ({ page }) => {
-  await page.route("**/hero/head-left.webp", (route) => route.fulfill({ status: 503 }));
-  await page.goto("/", skipIntro());
-  await expect(head(page)).toHaveAttribute("data-frame", "20");
-  const { width } = page.viewportSize()!;
-  await page.mouse.move(width - 2, 300);
-  await expect(head(page)).toHaveAttribute("data-frame", "39");
-  await page.mouse.move(2, 300);
-  await expect(head(page)).toHaveAttribute("data-frame", "20");
 });
 
 test("the site is usable without JavaScript", async ({ browser }) => {
