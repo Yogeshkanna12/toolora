@@ -50,7 +50,8 @@ export function ProductTool() {
     setActive(variation);
   });
 
-  const all = version ? PARTS.map(({ key, title }) => `${title}\n\n${textOf(version.texts[key])}`).join("\n\n\n") : "";
+  const parts = PARTS.filter(({ key }) => version?.texts[key].length);
+  const all = version ? parts.map(({ key, title }) => `${title}\n\n${textOf(version.texts[key])}`).join("\n\n\n") : "";
   return (
     <ToolWorkspace
       main={
@@ -81,7 +82,7 @@ export function ProductTool() {
                 </div>
               )}
               <div className="mt-2 divide-y divide-line">
-                {PARTS.map(({ key, title }) => (
+                {parts.map(({ key, title }) => (
                   <section key={key} aria-label={title} className="py-5">
                     <div className="flex items-center justify-between gap-3"><h3 className="font-ui text-lg font-semibold">{title}</h3><CopyButton text={textOf(version.texts[key])} /></div>
                     <RichText text={textOf(version.texts[key])} className="mt-2.5" />

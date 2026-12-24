@@ -12,6 +12,9 @@ let stopped = 0;
 function answer({ messages }) {
   const system = messages[0].content;
   const user = messages.at(-1).content;
+  if (user.includes("TEST-BROKEN")) return '{"title": "Half" "nodes": ';
+  // Few facts, a real line break inside a text, and a comma too many: all of this happens with real answers.
+  if (user.includes("TEST-FEW")) return '{"short": "A mug.", "standard": "A blue mug.", "detailed": "First paragraph.\n\nSecond paragraph.", "highlights": ["Blue",], "sellingPoints": []}';
   const text = /<text>\n([^]*?)\n<\/text>/.exec(user)?.[1] ?? "";
   if (/^You summarise/.test(system)) return /clear notes/.test(user) ? "## The garden\n- It has 46 members\n- The next meeting is on 20 February" : "Here is the summary:\n\nThe garden has 46 members and 97 tools.";
   if (/^You find sentences/.test(system)) return "Here it is:\n```json\n" + JSON.stringify({ numbers: text.split("\n").flatMap((line, i) => (/debe|bitte/i.test(line) ? [i] : [])) }) + "\n```";

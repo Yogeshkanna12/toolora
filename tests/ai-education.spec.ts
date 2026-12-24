@@ -448,10 +448,22 @@ test("problems at the provider are explained in every tool, and work can be canc
   }
 });
 
+test("a list that the AI left empty is not shown", async ({ page }) => {
+  await agree(page, "text");
+  await page.goto(path("product-description"));
+  await page.getByLabel("Product name").fill("Mug");
+  await page.getByLabel("Features").fill("Blue TEST-FEW");
+  await button(page, "Write descriptions").click();
+  await expect(page.getByRole("region", { name: "Product highlights" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Key selling points" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Detailed description" })).toContainText("Second paragraph");
+  expect((await download(page, "Download TXT")).bytes.toString("utf8")).not.toContain("Key selling points");
+});
+
 test("an unusable answer and real provider errors reach the visitor in plain words", async ({ page }) => {
   await agree(page, "text");
   await page.goto(path("diagram-generator"));
-  for (const [word, message] of [["TEST-NOLIST", /unusable answer/], ["TEST-DOWN", /not available right now/], ["TEST-DAILY", /used up for today/], ["TEST-BREAK", /not available right now/]] as const) {
+  for (const [word, message] of [["TEST-NOLIST", /Describe it differently/], ["TEST-BROKEN", /unusable answer/], ["TEST-DOWN", /not available right now/], ["TEST-DAILY", /used up for today/], ["TEST-BREAK", /not available right now/]] as const) {
     await page.getByLabel("What should the diagram show?").fill(`A process ${word}`);
     await button(page, "Draw diagram").click();
     await expect(alert(page, message), word).toBeVisible();
