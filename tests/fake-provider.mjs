@@ -8,6 +8,8 @@ let busy = 0;
 /** The last request, for tests to look at. */
 let last = null;
 let stopped = 0;
+/** Every email the feedback form tried to send. */
+const emails = [];
 
 function answer({ messages }) {
   const system = messages[0].content;
@@ -67,7 +69,14 @@ createServer(async (request, response) => {
   if (request.url === "/last") return response.end(JSON.stringify({ last, stopped }));
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
+  if (request.method === "GET" && request.url === "/emails") return response.end(JSON.stringify(emails));
   const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  if (request.url === "/emails") {
+    emails.push({ authorization: request.headers.authorization, body });
+    if (body.text.includes("TEST-SLOW")) await wait(1500);
+    const [status, result] = body.text.includes("TEST-DOWN") ? [500, { message: `secret detail about ${body.to}` }] : body.text.includes("TEST-ODD") ? [200, {}] : [200, { id: "email-1" }];
+    return response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(result));
+  }
   const speech = request.url.includes("/run/");
   const content = speech ? body.audio : body.messages.at(-1).content;
   const picture = Array.isArray(content) ? content.find((part) => part.type === "image_url").image_url.url : null;

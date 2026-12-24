@@ -12,6 +12,6 @@ export default defineConfig({
   // The AI text tools talk to a stand-in, so tests never use a real key or cost money.
   webServer: [
     { command: "node tests/fake-provider.mjs", port: provider, reuseExistingServer: true },
-    { command: `npx next start -p ${port}`, port, reuseExistingServer: true, env: { CLOUDFLARE_ACCOUNT_ID: "test-account", CLOUDFLARE_API_TOKEN: "test-key", CLOUDFLARE_AI_URL: `http://localhost:${provider}` } },
+    { command: `npx next start -p ${port}`, port, reuseExistingServer: true, env: { CLOUDFLARE_ACCOUNT_ID: "test-account", CLOUDFLARE_API_TOKEN: "test-key", CLOUDFLARE_AI_URL: `http://localhost:${provider}`, RESEND_API_KEY: "test-mail-key", FEEDBACK_RECIPIENT_EMAIL: "owner-for-tests@example.com", FEEDBACK_API_URL: `http://localhost:${provider}/emails` } },
   ],
 });
