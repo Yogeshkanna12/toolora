@@ -117,13 +117,14 @@ export function cleanDeck(value: unknown, count: number): Deck | null {
 export function cleanProduct(value: unknown): ProductTexts | null {
   if (!isRecord(value)) return null;
   const texts = { short: longText(value.short, 500), standard: longText(value.standard, 1500), detailed: longText(value.detailed, 4000), highlights: cleanList(value.highlights, 8, 200), sellingPoints: cleanList(value.sellingPoints, 6, 300) };
-  return texts.short && texts.standard && texts.detailed && texts.highlights.length && texts.sellingPoints.length ? texts : null;
+  // With few facts given, a list can rightly be empty. The page leaves it out.
+  return texts.short && texts.standard && texts.detailed ? texts : null;
 }
 
 const JSON_ONLY = "Reply with JSON only, without a code fence, in exactly this form:";
 const SAME_LANGUAGE = "Write in the main language of the visitor's text.";
 
-export function studyPrompt(request: StudyRequest): Prompt {
+export function studyPrompt(request: StudyRequest): Omit<Prompt, "task"> {
   switch (request.kind) {
     case "lecture": {
       const full = request.detail === "full";

@@ -3,6 +3,8 @@ import { LANGUAGES } from "@/lib/ai/text/languages";
 import { studyPrompt } from "./study";
 
 export interface Prompt {
+  /** The name of the task, for the log. */
+  task: AssistantRequest["kind"];
   system: string;
   messages: { role: "user" | "assistant"; content: string }[];
   /** Room for the answer and for the thinking before it. */
@@ -58,7 +60,9 @@ const STYLES: Record<Style, string> = {
 const DIALECTS = { us: "US", uk: "British", in: "Indian (British spelling)" };
 
 /** The prompts live on the server, so this route cannot be used as a free general-purpose AI. */
-export function promptFor(request: AssistantRequest): Prompt {
+export const promptFor = (request: AssistantRequest): Prompt => ({ task: request.kind, ...build(request) });
+
+function build(request: AssistantRequest): Omit<Prompt, "task"> {
   switch (request.kind) {
     case "summarise": {
       const [how, room] = SUMMARY[request.length];

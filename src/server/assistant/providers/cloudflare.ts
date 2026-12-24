@@ -1,5 +1,6 @@
 import type { AssistantEvent } from "@/features/assistant/protocol";
 import { NO_TEXT, UNREADABLE } from "@/features/study/protocol";
+import { readAnswer, type Fault } from "../answer";
 import type { Prompt } from "../prompts";
 import { BUSY, DOWN, guarded, log, readEvents, TOO_LONG, type FileProvider, type Provider } from "./shared";
 
@@ -19,6 +20,10 @@ const settings = () => ({
 
 const DAY_USED = "The free AI allowance of this site is used up for today. Please try again tomorrow.";
 const UNUSABLE = "The AI service sent an unusable answer. Please try again.";
+const FAULTS: Partial<Record<Fault, string>> = {
+  "cut off": "The answer became too long and was cut off. Try a shorter text, or ask for less at once.",
+  declined: "The AI did not make anything from this. Describe it differently and try again.",
+};
 
 /** Cloudflare's own codes: https://developers.cloudflare.com/workers-ai/platform/errors/ */
 const ALLOWANCE_USED = 3036;
@@ -46,26 +51,6 @@ function explain(status: number, failure: Failure) {
   return { error: status === 413 ? TOO_LONG : DOWN };
 }
 
-/** The JSON object in an answer, which may have words or a code fence around it. */
-export function findJson(text: string, key: string): string | null {
-  try {
-    const value = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as Record<string, unknown>;
-    return Array.isArray(value[key]) ? JSON.stringify({ [key]: value[key] }) : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The same for an object: `check` gives back a clean copy, or null. */
-function readObject(text: string, check: NonNullable<Prompt["json"]>): string | null {
-  try {
-    const value = check(JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)));
-    return value && JSON.stringify(value);
-  } catch {
-    return null;
-  }
-}
-
 function post(path: string, body: object, signal: AbortSignal) {
   const { account, token, url } = settings();
   return fetch(`${url}/accounts/${encodeURIComponent(account ?? "")}/ai/${path}`, {
@@ -76,7 +61,7 @@ function post(path: string, body: object, signal: AbortSignal) {
 const isConfigured = () => Boolean(settings().account && settings().token);
 
 /** Sends a conversation and passes the answer on. Answers for code are collected and checked first. */
-async function* chat(body: object, stop: AbortSignal, { list, json }: Pick<Prompt, "list" | "json"> = {}): AsyncGenerator<AssistantEvent> {
+async function* chat(body: object, stop: AbortSignal, { task, list, json }: Partial<Prompt> = {}): AsyncGenerator<AssistantEvent> {
   const response = await post("v1/chat/completions", { ...body, stream: true }, stop);
   if (!response.ok || !response.body) {
     yield explain(response.status, ((await response.json().catch(() => null)) ?? {}) as Failure);
@@ -104,13 +89,13 @@ async function* chat(body: object, stop: AbortSignal, { list, json }: Pick<Promp
   }
   if (list || json) {
     // Cloudflare does not guarantee JSON for this model, so it is checked here.
-    const checked = json ? readObject(answer, json) : findJson(answer, list!);
-    if (!checked) {
-      log("provider sent no usable JSON");
-      yield { error: UNUSABLE };
+    const read = readAnswer(answer, { list, json }, reason === "length");
+    if ("fault" in read) {
+      log(`${task} answer not usable (${read.fault})`);
+      yield { error: FAULTS[read.fault] ?? UNUSABLE };
       return;
     }
-    yield { text: checked };
+    yield { text: read.value };
   }
   yield { end: reason === "length" ? "cut" : "complete" };
 }

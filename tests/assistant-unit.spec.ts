@@ -3,7 +3,8 @@ import { outOfReach } from "../src/features/assistant/explain";
 import { accept, applyRules, describe, explainChanges, keepChoices } from "../src/features/assistant/proofread";
 import { estimateTokens, REQUEST_TOKENS } from "../src/features/assistant/protocol";
 import { splitForRequests } from "../src/features/assistant/translate-text";
-import { findJson, secondsToReset } from "../src/server/assistant/providers/cloudflare";
+import { mendJson, readAnswer } from "../src/server/assistant/answer";
+import { cloudflare, secondsToReset } from "../src/server/assistant/providers/cloudflare";
 import { waitFor } from "../src/server/assistant/limit";
 import { costOf, promptFor } from "../src/server/assistant/prompts";
 import { parseRequest } from "../src/server/assistant/validate";
@@ -108,8 +109,52 @@ test("the free amount starts again at midnight UTC", () => {
 });
 
 test("lists are found in an answer, or refused", () => {
-  expect(findJson('Sure:\n```json\n{"numbers": [1, 2], "note": "x"}\n```', "numbers")).toBe('{"numbers":[1,2]}');
-  for (const bad of ["", "none", '{"numbers": 3}', '{"other": []}', '{"numbers": [1', "null"]) expect(findJson(bad, "numbers"), bad).toBeNull();
+  const read = (text: string, cut = false) => readAnswer(text, { list: "numbers" }, cut);
+  expect(read('Sure:\n```json\n{"numbers": [1, 2], "note": "x"}\n```')).toEqual({ value: '{"numbers":[1,2]}' });
+  expect(read('{"numbers": [1, 2,]}')).toEqual({ value: '{"numbers":[1,2]}' });
+  for (const [bad, fault] of [["", "no JSON"], ["none", "no JSON"], ["null", "no JSON"], ['{"numbers": 3}', "parts missing"], ['{"other": []}', "parts missing"], ['{"numbers": [1', "broken JSON"]]) expect(read(bad), bad).toEqual({ fault });
+  expect(read('{"numbers": [1', true)).toEqual({ fault: "cut off" });
+});
+
+test("small slips in JSON are mended without touching the texts", () => {
+  expect(JSON.parse(mendJson('{"a": "one\n\ntwo\tthree", "b": ["x", "y",\n], }'))).toEqual({ a: "one\n\ntwo\tthree", b: ["x", "y"] });
+  const tricky = { a: 'He said "no, ]" and left, }', b: "back\\slash\\", c: "1,\n]", d: "க, }" };
+  expect(JSON.parse(mendJson(JSON.stringify(tricky)))).toEqual(tricky);
+  // What was meant here is not certain, so it stays broken.
+  for (const broken of ['{"a": "b" "c": 1}', '{"a": "b', '{"a": [1, 2}']) expect(() => JSON.parse(mendJson(broken)), broken).toThrow();
+});
+
+test("each unusable answer has its own message and log line, without a word of its content", async () => {
+  const known = { fetch: globalThis.fetch, error: console.error, account: process.env.CLOUDFLARE_ACCOUNT_ID, token: process.env.CLOUDFLARE_API_TOKEN };
+  const logged: string[] = [];
+  const diagram = promptFor({ kind: "diagram", description: "secret plan", type: "auto", current: null, change: "" });
+  const product = promptFor({ kind: "product", name: "secret mug", category: "", features: "blue", specs: "", audience: "", tone: "professional", variation: 0 });
+  const answerTo = async (prompt: typeof diagram, content: string, finish_reason = "stop") => {
+    globalThis.fetch = async () => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content }, finish_reason }] })}\n\ndata: [DONE]\n\n`);
+    const [event] = await Array.fromAsync(cloudflare.generate(prompt, new AbortController().signal));
+    return "error" in event ? event.error : "text" in event ? event.text : "";
+  };
+  try {
+    process.env.CLOUDFLARE_ACCOUNT_ID = "account";
+    process.env.CLOUDFLARE_API_TOKEN = "token";
+    console.error = (line: string) => void logged.push(line);
+    expect(JSON.parse(await answerTo(product, '{"short": "A", "standard": "B", "detailed": "One\n\nTwo", "highlights": ["blue",], "sellingPoints": []}'))).toEqual({ short: "A", standard: "B", detailed: "One\n\nTwo", highlights: ["blue"], sellingPoints: [] });
+    expect(logged).toEqual([]);
+    expect(await answerTo(diagram, '{"title": "secret refusal", "nodes": [], "edges": []}')).toContain("Describe it differently");
+    expect(await answerTo(diagram, "I cannot help with this secret.")).toContain("Describe it differently");
+    expect(await answerTo(diagram, '{"title": "secret", "nodes": [{"id"', "length")).toContain("too long");
+    expect(await answerTo(diagram, "", "length")).toContain("too long");
+    expect(await answerTo(diagram, '{"title": "secret" "nodes"}')).toContain("unusable answer");
+    expect(await answerTo(product, '{"short": "secret"}')).toContain("unusable answer");
+    expect(logged).toEqual(["diagram answer not usable (declined)", "diagram answer not usable (declined)", "diagram answer not usable (cut off)", "diagram answer not usable (cut off)", "diagram answer not usable (broken JSON)", "product answer not usable (parts missing)"].map((line) => `assistant: ${line}`));
+  } finally {
+    globalThis.fetch = known.fetch;
+    console.error = known.error;
+    for (const [name, value] of [["CLOUDFLARE_ACCOUNT_ID", known.account], ["CLOUDFLARE_API_TOKEN", known.token]] as const) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
 });
 
 test("answers for young visitors are asked for where the AI writes something new", () => {
