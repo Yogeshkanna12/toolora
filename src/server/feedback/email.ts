@@ -15,6 +15,7 @@ const SCRIPT_URL = /^(https:\/\/script\.google\.com\/(a\/)?macros\/[\w./-]+\/exe
 const REASONS: Record<string, string> = {
   setup: "the script has no address or secret code yet: run setup in it",
   secret: "the script does not accept the secret code",
+  request: "the script found the message incomplete",
   quota: "the daily sending limit of the Google account is used up",
   failed: "Google did not send the email",
 };

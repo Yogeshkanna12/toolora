@@ -110,13 +110,13 @@ test("the script for Google sets itself up, and only writes to its own recipient
     const stored: Record<string, string> = {};
     const sent: Record<string, string>[] = [];
     const shown: string[] = [];
-    const script = runInNewContext(`${source.replace('RECIPIENT = ""', `RECIPIENT = "${recipient}"`)};({ setup, doPost })`, {
+    const script = runInNewContext(`${source.replace('RECIPIENT = ""', `RECIPIENT = "${recipient}"`)};({ setup, doPost, doGet })`, {
       PropertiesService: { getScriptProperties: () => ({ getProperty: (name: string) => stored[name] ?? null, setProperty: (name: string, value: string) => { stored[name] = value; } }) },
       Utilities: { getUuid: () => crypto.randomUUID() },
       MailApp: { getRemainingDailyQuota: () => quota, sendEmail: (mail: Record<string, string>) => sent.push(mail) },
       ContentService: { MimeType: { JSON: "json" }, createTextOutput: (text: string) => ({ setMimeType: () => text }) },
       console: { log: (text: string) => shown.push(text) },
-    }) as { setup: () => void; doPost: (event: unknown) => string };
+    }) as { setup: () => void; doPost: (event: unknown) => string; doGet: () => string };
     return { ...script, stored, sent, shown, post: (mail: unknown) => JSON.parse(script.doPost({ postData: { contents: typeof mail === "string" ? mail : JSON.stringify(mail) } })) };
   };
   expect(source).toContain('RECIPIENT = ""');
@@ -124,21 +124,28 @@ test("the script for Google sets itself up, and only writes to its own recipient
   const script = start(OWNER);
   expect(script.post({ secret: "" })).toEqual({ ok: false, reason: "setup" });
   expect(script.post({ secret: null })).toEqual({ ok: false, reason: "setup" });
+  expect(JSON.parse(script.doGet())).toEqual({ status: "setup" });
   script.setup();
+  expect(JSON.parse(script.doGet())).toEqual({ status: "ready" });
   const secret = script.stored.SECRET;
   expect(secret).toMatch(/^[0-9a-f]{64}$/);
   expect(script.shown.join()).toContain(secret);
   script.setup();
   expect(script.stored.SECRET).toBe(secret);
   script.sent.length = 0;
-  for (const wrong of [{}, { secret: "wrong" }, { secret: null }]) expect(script.post(wrong)).toEqual({ ok: false, reason: "secret" });
-  expect(script.post("{")).toEqual({ ok: false, reason: "failed" });
+  for (const wrong of [null, {}, { secret: "wrong" }, { secret: null }]) expect(script.post(wrong)).toEqual({ ok: false, reason: "secret" });
+  const mail = { secret, replyTo: good.email, subject: "S", text: "T", html: "<p>T</p>" };
+  for (const wrong of ["{", ...[{ replyTo: "nobody" }, { replyTo: "a@b.com, c@d.com" }, { subject: "S\nBcc: c@d.com" }, { subject: "" }, { text: 5 }, { text: "a".repeat(10_001) }, { html: undefined }].map((change) => ({ ...mail, ...change }))]) expect(script.post(wrong), JSON.stringify(wrong).slice(0, 200)).toEqual({ ok: false, reason: "request" });
+  // The longest feedback that the form accepts, in letters that become long in HTML.
+  const longest = compose({ ...good, message: '"'.repeat(3000) });
+  expect(script.post({ secret, replyTo: good.email, ...longest })).toEqual({ ok: true });
+  expect(script.sent.splice(0)).toHaveLength(1);
   expect(script.sent).toEqual([]);
-  expect(script.post({ secret, to: "thief@example.com", replyTo: good.email, subject: "S", text: "T", html: "<p>T</p>" })).toEqual({ ok: true });
+  expect(script.post({ ...mail, to: "thief@example.com" })).toEqual({ ok: true });
   expect(script.sent).toEqual([{ to: OWNER, name: "Toolsmith", replyTo: good.email, subject: "S", body: "T", htmlBody: "<p>T</p>" }]);
   const empty = start(OWNER, 0);
   empty.setup();
-  expect(empty.post({ secret: empty.stored.SECRET })).toEqual({ ok: false, reason: "quota" });
+  expect(empty.post({ ...mail, secret: empty.stored.SECRET })).toEqual({ ok: false, reason: "quota" });
 });
 
 test("the page replaces the contact page", async ({ page }) => {
