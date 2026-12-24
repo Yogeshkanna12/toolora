@@ -200,7 +200,7 @@ html[data-intro="leaving"] .intro {
 }
 
 /* ---------------------------------------------------------------------------
- * Hero: valley, shade, plants and copy, from back to front.
+ * Hero: valley, shade, light of the cursor, plants and copy, from back to front.
  * --px and --py follow the mouse, from -0.5 to 0.5.
  * ------------------------------------------------------------------------- */
 .hero {
@@ -239,6 +239,15 @@ html[data-intro="leaving"] .intro {
   background:
     linear-gradient(to top, var(--color-background) 0%, rgb(10 20 16 / 0.55) 14%, transparent 36%),
     linear-gradient(to bottom, rgb(10 20 16 / 0.74) 0%, rgb(10 20 16 / 0.6) 48%, transparent 70%);
+}
+
+/* The whole layer blends, because its place in the order keeps the canvas inside from doing so. */
+.glow-cursor.hero-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  mix-blend-mode: screen;
+  pointer-events: none;
 }
 
 .hero-plants {

@@ -1,4 +1,4 @@
-import { chromium, expect, test, type Page } from "@playwright/test";
+import { chromium, devices, expect, test, type Page } from "@playwright/test";
 import { tools } from "../src/config/tools";
 import { addFiles } from "./helpers";
 
@@ -151,6 +151,73 @@ test("the hero shows the valley and its words, and nobody stands in it", async (
       expect(box.x + box.width <= width && box.y + box.height <= hero.y + hero.height, `${width}x${height}: ${await part.textContent()}`).toBe(true);
     }
   }
+  await context.close();
+});
+
+test("light follows the cursor over the hero, stays behind the buttons and comes to rest", async ({ page }) => {
+  test.setTimeout(90_000);
+  // Test machines have no graphics chip, so time passes evenly here. The count is of what the light draws.
+  await page.addInitScript(() => {
+    const request = window.requestAnimationFrame.bind(window);
+    let time = 1000;
+    let seen = 0;
+    window.requestAnimationFrame = (run) => request((now) => { if (now !== seen) { seen = now; time += 1000 / 60; } run(time); });
+    const draw = WebGL2RenderingContext.prototype.drawArrays;
+    WebGL2RenderingContext.prototype.drawArrays = function (...args) {
+      if ((this.canvas as HTMLCanvasElement).className === "glow-cursor__canvas") document.documentElement.dataset.drawn = String(Number(document.documentElement.dataset.drawn ?? 0) + 1);
+      draw.apply(this, args);
+    };
+  });
+  // Without the moving water, only the light can change this part of the picture.
+  await page.route("**/hero/valley*.webp", (route) => route.abort());
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await page.goto("/", { referer: new URL("/tools", test.info().project.use.baseURL).href });
+  await expect(page.locator(".glow-cursor__canvas")).toHaveCount(1);
+  const drawn = () => page.evaluate(() => Number(document.documentElement.dataset.drawn ?? 0));
+  const lime = async () => {
+    const shot = (await page.screenshot({ clip: { x: 650, y: 250, width: 200, height: 100 } })).toString("base64");
+    return page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const context = Object.assign(document.createElement("canvas"), { width: 200, height: 100 }).getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      const { data: pixels } = context.getImageData(0, 0, 200, 100);
+      let bright = 0;
+      for (let i = 0; i < pixels.length; i += 4) if (pixels[i + 1] > 150 && pixels[i + 1] > pixels[i + 2] + 50) bright++;
+      return bright;
+    }, shot);
+  };
+  await page.mouse.move(640, 300);
+  await page.waitForTimeout(1200);
+  expect(await lime()).toBe(0);
+  await page.mouse.move(840, 300, { steps: 12 });
+  await expect.poll(lime).toBeGreaterThan(100);
+
+  // It leaves quickly, and drawing must still end.
+  await page.evaluate(() => document.documentElement.dispatchEvent(new PointerEvent("pointerleave")));
+  await expect.poll(async () => { const before = await drawn(); await page.waitForTimeout(400); return (await drawn()) - before; }, { timeout: 30_000 }).toBe(0);
+  expect(await lime()).toBe(0);
+
+  await page.getByRole("link", { name: "Explore All Tools" }).click();
+  await expect(page).toHaveURL(/\/tools$/);
+});
+
+test("there is no cursor light on phones, with reduced motion or during the introduction", async ({ browser }) => {
+  const referer = new URL("/tools", test.info().project.use.baseURL).href;
+  for (const options of [{ ...devices["Pixel 7"] }, { reducedMotion: "reduce" as const }]) {
+    const context = await browser.newContext(options);
+    const page = await context.newPage();
+    await page.goto("/", { referer });
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator(".hero-glow")).toHaveCount(0);
+    await context.close();
+  }
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-intro", "play");
+  await expect(page.locator(".hero-glow")).toHaveCount(0);
   await context.close();
 });
 
