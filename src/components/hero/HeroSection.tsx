@@ -1,6 +1,5 @@
 import { ButtonLink } from "@/components/ui/Button";
 import { tools } from "@/config/tools";
-import { HeroPerson } from "./HeroPerson";
 import { HeroScenery } from "./HeroScenery";
 import { IntroExperience } from "./IntroExperience";
 
@@ -37,7 +36,6 @@ export function HeroSection() {
     <section className="hero relative isolate flex min-h-screen flex-col overflow-hidden">
       <HeroScenery />
       <div aria-hidden className="hero-shade" />
-      <HeroPerson />
       <div aria-hidden className="hero-plants">
         <Frond className="hero-frond left-[-3rem] h-40 text-[#0f2a1c] lg:h-60" />
         <Frond className="hero-frond left-8 h-28 text-[#173d28] [animation-delay:-2s] lg:h-44" />

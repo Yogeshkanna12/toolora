@@ -200,14 +200,12 @@ html[data-intro="leaving"] .intro {
 }
 
 /* ---------------------------------------------------------------------------
- * Hero: valley, shade, person, plants and copy, from back to front.
+ * Hero: valley, shade, plants and copy, from back to front.
  * --px and --py follow the mouse, from -0.5 to 0.5.
  * ------------------------------------------------------------------------- */
 .hero {
   --px: 0;
   --py: 0;
-  /* A finger moving sideways turns the head. Up and down still scrolls. */
-  touch-action: pan-y pinch-zoom;
 }
 
 .hero-scenery {
@@ -243,42 +241,6 @@ html[data-intro="leaving"] .intro {
     linear-gradient(to bottom, rgb(10 20 16 / 0.74) 0%, rgb(10 20 16 / 0.6) 48%, transparent 70%);
 }
 
-.hero-person {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  z-index: -1;
-  width: min(86vw, 25rem);
-}
-
-.hero-person :is(img, canvas) {
-  display: block;
-  width: 100%;
-  height: auto;
-  transform: translate3d(calc(var(--px) * -1.4rem), 0, 0);
-  transition: transform 500ms ease-out;
-  /* The second one softens his sleeve, which the picture cuts off at its left edge. */
-  mask-image: linear-gradient(to top, transparent 0%, #000 16%), linear-gradient(to right, transparent 0%, #000 4%);
-  mask-composite: intersect;
-}
-
-/* With a mouse he shifts by up to 0.7rem. The spare width keeps his cut-off shoulder outside the screen. */
-@media (any-hover: hover) {
-  .hero-person {
-    right: -0.75rem;
-  }
-}
-
-/* The copy with the moving head lies exactly over the portrait, which stays for screen readers. */
-.hero-person canvas {
-  position: absolute;
-  inset: 0;
-}
-
-.hero-person:has(canvas) img {
-  opacity: 0;
-}
-
 .hero-plants {
   position: absolute;
   inset: auto 0 0;
@@ -296,8 +258,8 @@ html[data-intro="leaving"] .intro {
 .hero-copy {
   position: relative;
   padding-top: 6.5rem;
-  /* Room for the person below the words. */
-  padding-bottom: calc(min(86vw, 25rem) * 1.185 + 1.5rem);
+  /* Room for the valley and the plants below the words. */
+  padding-bottom: 11rem;
 }
 
 @media (min-width: 64rem) {
@@ -306,10 +268,6 @@ html[data-intro="leaving"] .intro {
       linear-gradient(to top, var(--color-background) 0%, rgb(10 20 16 / 0.5) 10%, transparent 30%),
       linear-gradient(to bottom, rgb(10 20 16 / 0.55), transparent 16%),
       linear-gradient(to right, rgb(10 20 16 / 0.78) 0%, rgb(10 20 16 / 0.58) 32%, transparent 58%);
-  }
-
-  .hero-person {
-    width: min(46vw, 74vh, 56rem);
   }
 
   .hero-copy {
