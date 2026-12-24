@@ -14,7 +14,6 @@ export const siteConfig = {
     process.env.NEXT_PUBLIC_SITE_URL ||
     (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")
   ).replace(/\/$/, ""),
-  contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || null,
 } as const;
 
 export const navigation = [
@@ -22,5 +21,5 @@ export const navigation = [
   { label: "All Tools", href: "/tools" },
   { label: "Categories", href: "/#categories" },
   { label: "About", href: "/about" },
-  { label: "Contact", href: "/contact" },
+  { label: "Feedback", href: "/contact" },
 ] as const;
